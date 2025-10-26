@@ -3,7 +3,7 @@ import { singleProductResponseSchema } from "../../../schemas/dashboard/products
 
 export const getProductByIdRoute = createRoute({
     method: "get",
-    path: "/dashboard/products/{id}",
+    path: "/products/{id}",
     tags: ["Products"],
     description: "Retrieve details of a specific product using its UUID.",
     request: {
