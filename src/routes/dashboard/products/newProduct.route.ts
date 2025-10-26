@@ -1,25 +1,17 @@
 import { z, createRoute } from "@hono/zod-openapi";
 import { singleProductResponseSchema } from "../../../schemas/dashboard/products/singleProductSchema.js";
+import { createProductRequestSchema } from "../../../schemas/dashboard/products/newProductSchema.js";
 
 export const createProductRoute = createRoute({
     method: "post",
-    path: "/dashboard/products",
+    path: "/products",
     tags: ["Products"],
     description: "Add a new product to the dashboard with required details.",
     request: {
         body: {
             content: {
                 "application/json": {
-                    schema: z.object({
-                        name: z.string().min(3).openapi({ example: "Eco Mug" }),
-                        price: z
-                            .number()
-                            .positive()
-                            .openapi({ example: 19.99 }),
-                        description: z.string().optional().openapi({
-                            example: "Reusable mug for hot and cold drinks",
-                        }),
-                    }),
+                    schema: createProductRequestSchema,
                 },
             },
             required: true,
