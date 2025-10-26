@@ -3,7 +3,7 @@ import { allProductsResponseSchema } from "../../../schemas/dashboard/products/a
 
 export const getAllProductsRoute = createRoute({
     method: "get",
-    path: "/dashboard/products",
+    path: "/products",
     tags: ["Products"],
     description:
         "Retrieve the complete list of products available in the dashboard.",
