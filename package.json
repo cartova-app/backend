@@ -18,7 +18,10 @@
   "dependencies": {
     "@hono/node-server": "^1.19.5",
     "@hono/zod-openapi": "^1.1.4",
-    "@prisma/client": "^6.18.0"
+    "@prisma/client": "^6.18.0",
+    "@scalar/hono-api-reference": "^0.9.22",
+    "hono": "^4.10.3",
+    "zod": "^4.1.12"
   },
   "devDependencies": {
     "@types/node": "^24.9.1",
