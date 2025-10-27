@@ -1,7 +1,7 @@
 import type {
     Product,
     CreateProduct,
-} from "../../schemas/dashboard/products.schemas.js";
+} from "../schemas/products.js";
 
 const products: Product[] = [
     {

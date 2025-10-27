@@ -1,21 +1,9 @@
-import { OpenAPIHono, createRoute } from "@hono/zod-openapi";
-import {
-    ProductSchema,
-    CreateProductSchema,
-    ProductIdSchema,
-    ProductsArraySchema,
-} from "../../schemas/dashboard/products.schemas.js";
-import {
-    getAllProducts,
-    getProductById,
-    createProduct,
-} from "../../services/dashboard/products.service.js";
+import { createRoute } from "@hono/zod-openapi";
+import { CreateProductSchema, ProductIdSchema, ProductsArraySchema, ProductSchema } from "../../../schemas/products.js";
 
-const app = new OpenAPIHono();
-
-const getAllProductsRoute = createRoute({
+export const getAllProductsRoute = createRoute({
     method: "get",
-    path: "/dashboard/products",
+    path: "/",
     tags: ["Products"],
     summary: "Get all products",
     description:
@@ -35,9 +23,9 @@ const getAllProductsRoute = createRoute({
     },
 });
 
-const getProductByIdRoute = createRoute({
+export const getProductByIdRoute = createRoute({
     method: "get",
-    path: "/dashboard/products/{id}",
+    path: "/{id}",
     tags: ["Products"],
     summary: "Get product by ID",
     description: "Retrieve details of a specific product using its UUID.",
@@ -73,9 +61,9 @@ const getProductByIdRoute = createRoute({
     },
 });
 
-const createProductRoute = createRoute({
+export const createProductRoute = createRoute({
     method: "post",
-    path: "/dashboard/products",
+    path: "/",
     tags: ["Products"],
     summary: "Create new product",
     description: "Add a new product to the dashboard with required details.",
@@ -116,27 +104,3 @@ const createProductRoute = createRoute({
         },
     },
 });
-
-app.openapi(getAllProductsRoute, async (c) => {
-    const products = getAllProducts();
-    return c.json(products);
-});
-
-app.openapi(getProductByIdRoute, async (c) => {
-    const { id } = c.req.valid("param");
-
-    const product = getProductById(id);
-    if (!product) {
-        return c.json({ error: "Product not found" }, 404);
-    }
-
-    return c.json(product);
-});
-
-app.openapi(createProductRoute, async (c) => {
-    const body = c.req.valid("json");
-    const newProduct = createProduct(body);
-    return c.json(newProduct, 201);
-});
-
-export default app;
