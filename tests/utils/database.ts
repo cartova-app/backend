@@ -1,6 +1,6 @@
-import { PrismaClient } from "../../src/generated/prisma/client.js";
-import { exec } from "child_process";
-import { promisify } from "util";
+import { exec } from 'node:child_process';
+import { promisify } from 'node:util';
+import { PrismaClient } from '../../src/generated/prisma/client.js';
 
 const execAsync = promisify(exec);
 
@@ -12,13 +12,6 @@ let prisma: PrismaClient | null = null;
 export function getPrismaClient(): PrismaClient {
   if (!prisma) {
     prisma = new PrismaClient();
-    //   {
-    //   datasources: {
-    //     db: {
-    //       url: (process.env.DATABASE_URL || process.env.TEST_DATABASE_URL)!,
-    //     },
-    //   },
-    // }
   }
   return prisma;
 }
@@ -31,10 +24,10 @@ export async function resetDatabase(): Promise<void> {
   try {
     // Run prisma migrate reset programmatically
     // Using --force to skip confirmation and --skip-seed to avoid seeding during tests
-    await execAsync("npx prisma migrate reset --force --skip-seed");
-    console.log("✓ Database reset successfully");
+    await execAsync('npx prisma migrate reset --force --skip-seed');
+    console.log('✓ Database reset successfully');
   } catch (error) {
-    console.error("Failed to reset database:", error);
+    console.error('Failed to reset database:', error);
     throw error;
   }
 }
@@ -53,23 +46,23 @@ export async function cleanDatabase(): Promise<void> {
     `;
 
     // Disable foreign key checks
-    await client.$executeRawUnsafe("SET session_replication_role = replica;");
+    await client.$executeRawUnsafe('SET session_replication_role = replica;');
 
     // Truncate all tables
     for (const { tablename } of tables) {
-      if (tablename !== "_prisma_migrations") {
+      if (tablename !== '_prisma_migrations') {
         await client.$executeRawUnsafe(
-          `TRUNCATE TABLE "${tablename}" CASCADE;`
+          `TRUNCATE TABLE "${tablename}" CASCADE;`,
         );
       }
     }
 
     // Re-enable foreign key checks
-    await client.$executeRawUnsafe("SET session_replication_role = DEFAULT;");
+    await client.$executeRawUnsafe('SET session_replication_role = DEFAULT;');
 
-    console.log("✓ Database cleaned successfully");
+    console.log('✓ Database cleaned successfully');
   } catch (error) {
-    console.error("Failed to clean database:", error);
+    console.error('Failed to clean database:', error);
     throw error;
   }
 }
@@ -91,9 +84,9 @@ export async function connectDatabase(): Promise<void> {
   const client = getPrismaClient();
   try {
     await client.$connect();
-    console.log("✓ Database connected successfully");
+    console.log('✓ Database connected successfully');
   } catch (error) {
-    console.error("Failed to connect to database:", error);
+    console.error('Failed to connect to database:', error);
     throw error;
   }
 }

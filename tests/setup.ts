@@ -3,7 +3,7 @@
  * This file runs before all tests
  * Keep this minimal - database-specific setup is in integration tests only
  */
-import { beforeAll, afterAll } from 'vitest';
+import { afterAll, beforeAll } from 'vitest';
 
 beforeAll(async () => {
   console.log('\n🚀 Starting test suite...\n');

@@ -1,21 +1,16 @@
-import { defineConfig } from "vitest/config";
-import path from "path";
+import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
     // Run tests sequentially (in band)
-    pool: "forks",
-    poolOptions: {
-      forks: {
-        singleFork: true,
-      },
-    },
-
+    pool: 'forks',
     // Test environment
-    environment: "node",
+    environment: 'node',
+
+    globals: true,
 
     // Setup files to run before each test file
-    setupFiles: ["./tests/setup.ts"],
+    setupFiles: ['./tests/setup.ts'],
 
     // Global test timeout
     testTimeout: 10000,
@@ -25,25 +20,15 @@ export default defineConfig({
 
     // Coverage configuration
     coverage: {
-      provider: "v8",
-      reporter: ["text", "json", "html"],
-      exclude: ["node_modules/**", "dist/**", "src/generated/**", "tests/**"],
+      provider: 'v8',
+      reporter: ['text', 'json', 'html'],
+      exclude: ['node_modules/**', 'dist/**', 'src/generated/**', 'tests/**'],
     },
 
     // Include test files
-    include: ["tests/**/*.test.ts"],
+    include: ['tests/**/*.test.ts'],
 
     // Exclude patterns
-    exclude: ["node_modules/**", "dist/**", ".idea/**", ".git/**", ".cache/**"],
-
-    // Use threads: false for better compatibility with some libraries
-    threads: false,
-  },
-
-  resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-      "@tests": path.resolve(__dirname, "./tests"),
-    },
+    exclude: ['node_modules/**', 'dist/**', '.idea/**', '.git/**', '.cache/**'],
   },
 });
