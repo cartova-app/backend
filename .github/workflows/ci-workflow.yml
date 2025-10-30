@@ -16,6 +16,26 @@ concurrency:
 jobs:
   ci-workflow:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        ports:
+          - 5432:5432
+        env:
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_DB: test_db
+        # Wait until Postgres is ready before running tests
+        options: >-
+          --health-cmd="pg_isready -U test_user -d test_db"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      DATABASE_URL: postgres://test_user:test_password@localhost:5432/test_db
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
