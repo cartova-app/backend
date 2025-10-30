@@ -1,4 +1,4 @@
-name: Format and Lint
+name: CI Workflow
 
 on:
   pull_request:
@@ -10,11 +10,11 @@ permissions:
   contents: write
 
 concurrency:
-  group: format-and-lint-${{ github.ref }}
+  group: ci-workflow-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  format-and-lint:
+  ci-workflow:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -50,3 +50,9 @@ jobs:
 
       - name: Lint
         run: pnpm lint
+
+      - name: Run type checking
+        run: pnpm check-types
+
+      - name: Run tests
+        run: pnpm test
