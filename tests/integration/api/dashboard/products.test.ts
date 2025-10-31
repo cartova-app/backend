@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import app from '../../../../src/app.js';
 import '../../setup.js'; // Import integration test setup for database
 

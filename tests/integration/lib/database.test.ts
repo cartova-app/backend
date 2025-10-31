@@ -1,4 +1,5 @@
 import '../setup.js'; // Import integration test setup for database
+import { describe, expect, it } from 'vitest';
 import { getPrismaClient } from '../../utils/database.js';
 
 describe('Database Connection', () => {

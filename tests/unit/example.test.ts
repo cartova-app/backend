@@ -1,3 +1,5 @@
+import { describe, expect, it } from 'vitest';
+
 /**
  * Example unit test demonstrating:
  * 1. Basic test structure
