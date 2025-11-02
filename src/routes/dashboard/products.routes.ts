@@ -10,6 +10,12 @@ import {
     getProductById,
     createProduct,
 } from "../../services/dashboard/products.service.js";
+import { successResponse } from "../../utils/response.util.js";
+import { HTTPException } from "hono/http-exception";
+import {
+    createApiResponseSchema,
+    ErrorResponseSchema,
+} from "../../schemas/api-response.schemas.js";
 
 const app = new OpenAPIHono();
 
@@ -25,12 +31,17 @@ const getAllProductsRoute = createRoute({
             description: "List of all products",
             content: {
                 "application/json": {
-                    schema: ProductsArraySchema,
+                    schema: createApiResponseSchema(ProductsArraySchema),
                 },
             },
         },
         500: {
             description: "Internal server error",
+            content: {
+                "application/json": {
+                    schema: ErrorResponseSchema,
+                },
+            },
         },
     },
 });
@@ -49,7 +60,7 @@ const getProductByIdRoute = createRoute({
             description: "Single product details",
             content: {
                 "application/json": {
-                    schema: ProductSchema,
+                    schema: createApiResponseSchema(ProductSchema),
                 },
             },
         },
@@ -57,19 +68,18 @@ const getProductByIdRoute = createRoute({
             description: "Product not found",
             content: {
                 "application/json": {
-                    schema: {
-                        type: "object",
-                        properties: {
-                            error: {
-                                type: "string",
-                                example: "Product not found",
-                            },
-                        },
-                    },
+                    schema: ErrorResponseSchema,
                 },
             },
         },
-        500: { description: "Internal server error" },
+        500: {
+            description: "Internal server error",
+            content: {
+                "application/json": {
+                    schema: ErrorResponseSchema,
+                },
+            },
+        },
     },
 });
 
@@ -94,7 +104,7 @@ const createProductRoute = createRoute({
             description: "New product created successfully",
             content: {
                 "application/json": {
-                    schema: ProductSchema,
+                    schema: createApiResponseSchema(ProductSchema),
                 },
             },
         },
@@ -102,15 +112,15 @@ const createProductRoute = createRoute({
             description: "Invalid product data",
             content: {
                 "application/json": {
-                    schema: {
-                        type: "object",
-                        properties: {
-                            error: {
-                                type: "string",
-                                example: "Invalid product data",
-                            },
-                        },
-                    },
+                    schema: ErrorResponseSchema,
+                },
+            },
+        },
+        500: {
+            description: "Internal server error",
+            content: {
+                "application/json": {
+                    schema: ErrorResponseSchema,
                 },
             },
         },
@@ -119,7 +129,7 @@ const createProductRoute = createRoute({
 
 app.openapi(getAllProductsRoute, async (c) => {
     const products = getAllProducts();
-    return c.json(products);
+    return successResponse(c, products) as any;
 });
 
 app.openapi(getProductByIdRoute, async (c) => {
@@ -127,16 +137,16 @@ app.openapi(getProductByIdRoute, async (c) => {
 
     const product = getProductById(id);
     if (!product) {
-        return c.json({ error: "Product not found" }, 404);
+        throw new HTTPException(404, { message: "Product not found" });
     }
 
-    return c.json(product);
+    return successResponse(c, product) as any;
 });
 
 app.openapi(createProductRoute, async (c) => {
     const body = c.req.valid("json");
     const newProduct = createProduct(body);
-    return c.json(newProduct, 201);
+    return successResponse(c, newProduct, 201) as any;
 });
 
 export default app;

@@ -2,8 +2,20 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { serve } from "@hono/node-server";
 import { Scalar } from "@scalar/hono-api-reference";
 import productsRoutes from "./routes/dashboard/products.routes.js";
+import { honoLoggerMiddleware } from "./middlewares/logger.middleware.js";
+import { errorHandler, notFoundHandler } from "./middlewares/error-handler.middleware.js";
+import { successResponse } from "./utils/response.util.js";
 
 const app = new OpenAPIHono();
+
+// Global middleware: Request logging
+app.use("*", honoLoggerMiddleware);
+
+// Global error handler hook
+app.onError(errorHandler);
+
+// 404 Not Found handler
+app.notFound(notFoundHandler);
 
 app.doc("/docs/json", {
     openapi: "3.0.3",
@@ -30,7 +42,7 @@ app.get(
 );
 
 app.get("/", (c) => {
-    return c.json({
+    return successResponse(c, {
         message: "Cartova API",
         version: "1.0.0",
         status: "running",
@@ -40,9 +52,8 @@ app.get("/", (c) => {
 });
 
 app.get("/health", (c) => {
-    return c.json({
+    return successResponse(c, {
         status: "healthy",
-        timestamp: new Date().toISOString(),
     });
 });
 
