@@ -52,4 +52,3 @@ export function errorResponse(
   };
   return c.json(response, statusCode as any);
 }
-

@@ -20,9 +20,7 @@ function extractErrorInfo(err: Error): {
       statusCode: err.status,
       code: 'HTTP_EXCEPTION',
       details:
-        err.getResponse() instanceof Response
-          ? undefined
-          : err.getResponse(),
+        err.getResponse() instanceof Response ? undefined : err.getResponse(),
     };
   }
 
@@ -81,4 +79,3 @@ export function errorHandler(err: Error, c: Context) {
 export function notFoundHandler(c: Context) {
   return errorResponse(c, 'Resource not found', 404, 'NOT_FOUND');
 }
-
