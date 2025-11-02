@@ -4,12 +4,12 @@ import {
     CreateProductSchema,
     ProductIdSchema,
     ProductsArraySchema,
-} from "../../schemas/dashboard/products.schemas.js";
+} from "../../schemas/products.js";
 import {
     getAllProducts,
     getProductById,
     createProduct,
-} from "../../services/dashboard/products.service.js";
+} from "../../services/products.js";
 import { successResponse } from "../../utils/response.util.js";
 import { HTTPException } from "hono/http-exception";
 import {
