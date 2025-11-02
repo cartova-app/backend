@@ -60,8 +60,7 @@ app.get("/health", (c) => {
 app.route("/", productsRoutes);
 
 serve({ fetch: app.fetch, port: 3000 }, () => {
-    console.log(" Server is running on http://localhost:3000");
-    console.log(" API Documentation: http://localhost:3000/docs");
-    console.log(" OpenAPI JSON: http://localhost:3000/docs/json");
-    console.log(" Health Check: http://localhost:3000/health");
+  console.log(' Server is running on http://localhost:3000');
+  console.log(' API Documentation: http://localhost:3000/docs');
+  console.log(' OpenAPI JSON: http://localhost:3000/docs/json');
 });
