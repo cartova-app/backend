@@ -1,5 +1,5 @@
 import type { Context } from "hono";
-import type { ApiResponse } from "../types/response.js";
+import type { ApiResponse } from "../schemas/response.js";
 
 /**
  * Creates a successful API response
