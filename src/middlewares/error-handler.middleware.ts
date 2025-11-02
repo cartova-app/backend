@@ -79,6 +79,5 @@ export function errorHandler(err: Error, c: Context) {
  * 404 Not Found handler
  */
 export function notFoundHandler(c: Context) {
-    return errorResponse(c, "Resource not found", 404, "NOT_FOUND");
+  return errorResponse(c, 'Resource not found', 404, 'NOT_FOUND');
 }
-
