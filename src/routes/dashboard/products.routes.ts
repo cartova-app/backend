@@ -13,9 +13,9 @@ import {
 import { successResponse } from '../../utils/response.util.js';
 import { HTTPException } from 'hono/http-exception';
 import {
-    createApiResponseSchema,
-    ErrorResponseSchema,
-} from "../../schemas/response.js";
+  createApiResponseSchema,
+  ErrorResponseSchema,
+} from '../../schemas/response.js';
 
 const app = new OpenAPIHono();
 
