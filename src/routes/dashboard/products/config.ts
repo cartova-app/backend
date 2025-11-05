@@ -2,8 +2,8 @@ import { createRoute } from '@hono/zod-openapi';
 import {
   CreateProductSchema,
   ProductIdSchema,
-  ProductsArraySchema,
   ProductSchema,
+  ProductsArraySchema,
 } from '../../../schemas/products.js';
 
 export const getAllProductsRoute = createRoute({
