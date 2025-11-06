@@ -1,14 +1,16 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { Scalar } from '@scalar/hono-api-reference';
-import productsRoutes from './routes/dashboard/products/router.js';
-import { logger } from './middlewares/logger.js';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler.js';
-import { successResponse } from './utils/response.js';
+import { logger } from './middlewares/logger.js';
+import { extendContextResponse } from './middlewares/response.js';
+import productsRoutes from './routes/dashboard/products/router.js';
 
 const app = new OpenAPIHono();
 
 // Global middleware: Request logging
 app.use('*', logger);
+
+app.use('*', extendContextResponse);
 
 // Global error handler hook
 app.onError(errorHandler);
@@ -21,7 +23,7 @@ app.doc('/docs/json', {
   info: {
     title: 'Cartova API',
     version: '1.0.0',
-    description: 'API documentation for the dashboard (products)',
+    description: 'API documentation for Cartova App',
   },
   servers: [
     {
@@ -41,7 +43,7 @@ app.get(
 );
 
 app.get('/', (c) => {
-  return successResponse(c, {
+  return c.jsonWithMeta({
     message: 'Cartova API',
     version: '1.0.0',
     status: 'running',
@@ -51,7 +53,7 @@ app.get('/', (c) => {
 });
 
 app.get('/health', (c) => {
-  return successResponse(c, {
+  return c.jsonWithMeta({
     status: 'healthy',
   });
 });

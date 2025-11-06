@@ -1,11 +1,10 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { HTTPException } from 'hono/http-exception';
 import {
+  createProduct,
   getAllProducts,
   getProductById,
-  createProduct,
 } from '../../../services/products.js';
-import { successResponse } from '../../../utils/response.js';
 import {
   createProductRoute,
   getAllProductsRoute,
@@ -16,7 +15,7 @@ const app = new OpenAPIHono().basePath('/api/dashboard/products');
 
 app.openapi(getAllProductsRoute, async (c) => {
   const products = getAllProducts();
-  return successResponse(c, products) as any;
+  return c.jsonWithMeta<typeof getAllProductsRoute>(products);
 });
 
 app.openapi(getProductByIdRoute, async (c) => {
@@ -27,13 +26,13 @@ app.openapi(getProductByIdRoute, async (c) => {
     throw new HTTPException(404, { message: 'Product not found' });
   }
 
-  return successResponse(c, product) as any;
+  return c.jsonWithMeta<typeof getProductByIdRoute>(product);
 });
 
 app.openapi(createProductRoute, async (c) => {
   const body = c.req.valid('json');
   const newProduct = createProduct(body);
-  return successResponse(c, newProduct, 201) as any;
+  return c.jsonWithMeta<typeof createProductRoute>(newProduct, 201);
 });
 
 export default app;
