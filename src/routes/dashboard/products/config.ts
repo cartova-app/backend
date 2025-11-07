@@ -2,9 +2,13 @@ import { createRoute } from '@hono/zod-openapi';
 import {
   CreateProductSchema,
   ProductIdSchema,
-  ProductsArraySchema,
   ProductSchema,
+  ProductsArraySchema,
 } from '../../../schemas/products.js';
+import {
+  createApiResponseSchema,
+  ErrorResponseSchema,
+} from '../../../schemas/response.js';
 
 export const getAllProductsRoute = createRoute({
   method: 'get',
@@ -18,12 +22,17 @@ export const getAllProductsRoute = createRoute({
       description: 'List of all products',
       content: {
         'application/json': {
-          schema: ProductsArraySchema,
+          schema: createApiResponseSchema(ProductsArraySchema),
         },
       },
     },
     500: {
       description: 'Internal server error',
+      content: {
+        'application/json': {
+          schema: ErrorResponseSchema,
+        },
+      },
     },
   },
 });
@@ -42,7 +51,7 @@ export const getProductByIdRoute = createRoute({
       description: 'Single product details',
       content: {
         'application/json': {
-          schema: ProductSchema,
+          schema: createApiResponseSchema(ProductSchema),
         },
       },
     },
@@ -50,19 +59,18 @@ export const getProductByIdRoute = createRoute({
       description: 'Product not found',
       content: {
         'application/json': {
-          schema: {
-            type: 'object',
-            properties: {
-              error: {
-                type: 'string',
-                example: 'Product not found',
-              },
-            },
-          },
+          schema: ErrorResponseSchema,
         },
       },
     },
-    500: { description: 'Internal server error' },
+    500: {
+      description: 'Internal server error',
+      content: {
+        'application/json': {
+          schema: ErrorResponseSchema,
+        },
+      },
+    },
   },
 });
 
@@ -87,7 +95,7 @@ export const createProductRoute = createRoute({
       description: 'New product created successfully',
       content: {
         'application/json': {
-          schema: ProductSchema,
+          schema: createApiResponseSchema(ProductSchema),
         },
       },
     },
@@ -95,15 +103,15 @@ export const createProductRoute = createRoute({
       description: 'Invalid product data',
       content: {
         'application/json': {
-          schema: {
-            type: 'object',
-            properties: {
-              error: {
-                type: 'string',
-                example: 'Invalid product data',
-              },
-            },
-          },
+          schema: ErrorResponseSchema,
+        },
+      },
+    },
+    500: {
+      description: 'Internal server error',
+      content: {
+        'application/json': {
+          schema: ErrorResponseSchema,
         },
       },
     },

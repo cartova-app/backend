@@ -1,15 +1,29 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { Scalar } from '@scalar/hono-api-reference';
+import { errorHandler, notFoundHandler } from './middlewares/error-handler.js';
+import { logger } from './middlewares/logger.js';
+import { extendContextResponse } from './middlewares/response.js';
 import productsRoutes from './routes/dashboard/products/router.js';
 
 const app = new OpenAPIHono();
+
+// Global middleware: Request logging
+app.use('*', logger);
+
+app.use('*', extendContextResponse);
+
+// Global error handler hook
+app.onError(errorHandler);
+
+// 404 Not Found handler
+app.notFound(notFoundHandler);
 
 app.doc('/docs/json', {
   openapi: '3.0.3',
   info: {
     title: 'Cartova API',
     version: '1.0.0',
-    description: 'API documentation for the dashboard (products)',
+    description: 'API documentation for Cartova App',
   },
   servers: [
     {
@@ -28,7 +42,21 @@ app.get(
   }),
 );
 
-app.get('/', (c) => c.redirect('/docs'));
+app.get('/', (c) => {
+  return c.jsonWithMeta({
+    message: 'Cartova API',
+    version: '1.0.0',
+    status: 'running',
+    docs: '/docs',
+    openapi: '/docs/json',
+  });
+});
+
+app.get('/health', (c) => {
+  return c.jsonWithMeta({
+    status: 'healthy',
+  });
+});
 
 app.route('/', productsRoutes);
 
