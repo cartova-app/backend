@@ -60,9 +60,7 @@ app.get('/health', (c) => {
 });
 
 // Auth routes
-app.on(['POST', 'GET'], '/api/auth/*', (c) =>
-  c.jsonWithMeta(auth.handler(c.req.raw)),
-);
+app.on(['POST', 'GET'], '/api/auth/*', (c) => auth.handler(c.req.raw));
 
 app.route('/', productsRoutes);
 
