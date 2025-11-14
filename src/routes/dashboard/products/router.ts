@@ -1,8 +1,8 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import {
+  createProduct,
   getAllProducts,
   getProductById,
-  createProduct,
 } from '../../../services/products.js';
 import {
   createProductRoute,
