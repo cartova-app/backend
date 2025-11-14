@@ -37,7 +37,10 @@ app.doc('/docs/json', {
 app.get(
   '/docs',
   Scalar({
-    url: '/docs/json',
+    sources: [
+      { url: '/docs/json', title: 'Cartova API' },
+      { url: '/api/auth/open-api/generate-schema', title: 'Auth API' },
+    ],
     theme: 'default',
     pageTitle: 'Cartova API Docs',
   }),
