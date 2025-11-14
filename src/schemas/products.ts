@@ -1,7 +1,7 @@
 import { z } from '@hono/zod-openapi';
 import { ProductModelSchema } from '../generated/zod/schemas/index.js';
 
-export const ProductSchema = ProductModelSchema;
+export const ProductSchema = ProductModelSchema.openapi('Product');
 
 export const CreateProductSchema = ProductSchema.omit({
   id: true,

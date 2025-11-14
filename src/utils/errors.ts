@@ -1,5 +1,6 @@
 import { HTTPException } from 'hono/http-exception';
 import { ZodError } from 'zod';
+import env from '../env.js';
 import type { ApiError } from '../schemas/response.js';
 
 /**
@@ -45,7 +46,7 @@ export function fromError(err: Error): ApiError {
   }
 
   // Handle unexpected errors
-  const isDevelopment = process.env.NODE_ENV !== 'production';
+  const isDevelopment = env.NODE_ENV !== 'production';
   return {
     name: isDevelopment ? err.name : 'InternalServerError',
     message: isDevelopment ? err.message : 'Internal server error',
