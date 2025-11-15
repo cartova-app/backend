@@ -1,15 +1,7 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { HTTPException } from 'hono/http-exception';
-import {
-  createProduct,
-  getAllProducts,
-  getProductById,
-} from '../../../services/products.js';
-import {
-  createProductRoute,
-  getAllProductsRoute,
-  getProductByIdRoute,
-} from './config.js';
+import { createProduct, getAllProducts, getProductById } from '../../../services/products.js';
+import { createProductRoute, getAllProductsRoute, getProductByIdRoute } from './config.js';
 
 const app = new OpenAPIHono().basePath('/api/dashboard/products');
 
