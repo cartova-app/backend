@@ -1,10 +1,5 @@
 import { createRoute } from '@hono/zod-openapi';
-import {
-  CreateProductSchema,
-  ProductIdSchema,
-  ProductSchema,
-  ProductsArraySchema,
-} from '../../../schemas/products.js';
+import { CreateProductSchema, ProductIdSchema, ProductSchema, ProductsArraySchema } from '../../../schemas/products.js';
 import { createApiResponseSchema } from '../../../schemas/response.js';
 
 export const getAllProductsRoute = createRoute({
@@ -12,8 +7,7 @@ export const getAllProductsRoute = createRoute({
   path: '/',
   tags: ['Products'],
   summary: 'Get all products',
-  description:
-    'Retrieve the complete list of products available in the dashboard.',
+  description: 'Retrieve the complete list of products available in the dashboard.',
   responses: {
     200: {
       description: 'List of all products',

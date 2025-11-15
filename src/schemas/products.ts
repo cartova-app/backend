@@ -13,9 +13,7 @@ export const ProductIdSchema = ProductSchema.pick({ id: true }).openapi(
   'ProductId',
 );
 
-export const ProductsArraySchema = z
-  .array(ProductSchema)
-  .openapi('ProductsArray');
+export const ProductsArraySchema = z.array(ProductSchema).openapi('ProductsArray');
 
 export type Product = z.infer<typeof ProductSchema>;
 export type CreateProduct = z.infer<typeof CreateProductSchema>;

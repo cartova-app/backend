@@ -74,10 +74,7 @@ export const createProduct = (productData: CreateProduct): Product => {
  * @param updateData - Partial product data to update
  * @returns Updated product if found, undefined if not found
  */
-export const updateProduct = (
-  id: string,
-  updateData: Partial<CreateProduct>,
-): Product | undefined => {
+export const updateProduct = (id: string, updateData: Partial<CreateProduct>): Product | undefined => {
   const productIndex = products.findIndex((product) => product.id === id);
   if (productIndex === -1) return undefined;
 
