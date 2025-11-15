@@ -5,8 +5,12 @@ export const ProductSchema = ProductModelSchema.openapi('Product');
 
 export const CreateProductSchema = ProductSchema.omit({
   id: true,
-  store_id: true,
-  creator_id: true,
+  storeId: true,
+  creatorId: true,
+  createdAt: true,
+  updatedAt: true,
+  creator: true,
+  store: true,
 }).openapi('CreateProduct');
 
 export const ProductIdSchema = ProductSchema.pick({ id: true }).openapi('ProductId');
