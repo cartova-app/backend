@@ -1,6 +1,6 @@
-import { betterAuth } from 'better-auth';
+import { type BetterAuthPlugin, betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
-import { openAPI, organization } from 'better-auth/plugins';
+import { bearer, openAPI, organization } from 'better-auth/plugins';
 import { prisma } from './prisma.js';
 
 export const auth = betterAuth({
@@ -12,5 +12,5 @@ export const auth = betterAuth({
     enabled: true,
   },
 
-  plugins: [openAPI(), organization()],
+  plugins: [openAPI(), organization(), bearer() as BetterAuthPlugin],
 });

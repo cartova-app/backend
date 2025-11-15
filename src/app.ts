@@ -1,6 +1,7 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { Scalar } from '@scalar/hono-api-reference';
 import { auth } from './lib/auth.js';
+import { sessionMiddleware } from './middlewares/auth.js';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler.js';
 import { logger } from './middlewares/logger.js';
 import { extendContextResponse } from './middlewares/response.js';
@@ -64,6 +65,8 @@ app.get('/health', (c) => {
 
 // Auth routes
 app.on(['POST', 'GET'], '/api/auth/*', (c) => auth.handler(c.req.raw));
+
+app.use('*', sessionMiddleware);
 
 app.route('/', productsRoutes);
 

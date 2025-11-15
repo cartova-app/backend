@@ -24,10 +24,6 @@ await auth.api.addMember({
   },
 });
 
-if (!org) {
-  throw new Error('Failed to create organization');
-}
-
 const users = [
   {
     name: 'Seif',
@@ -94,10 +90,6 @@ for (const userData of users) {
       name: userData.name,
     },
   });
-
-  if (!user) {
-    throw new Error('Failed to create user');
-  }
 
   await auth.api.addMember({
     body: {
