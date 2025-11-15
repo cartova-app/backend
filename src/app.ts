@@ -1,5 +1,7 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { Scalar } from '@scalar/hono-api-reference';
+import { auth } from './lib/auth.js';
+import { sessionMiddleware } from './middlewares/auth.js';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler.js';
 import { logger } from './middlewares/logger.js';
 import { extendContextResponse } from './middlewares/response.js';
@@ -36,7 +38,10 @@ app.doc('/docs/json', {
 app.get(
   '/docs',
   Scalar({
-    url: '/docs/json',
+    sources: [
+      { url: '/docs/json', title: 'Cartova API' },
+      { url: '/api/auth/open-api/generate-schema', title: 'Auth API' },
+    ],
     theme: 'default',
     pageTitle: 'Cartova API Docs',
   }),
@@ -57,6 +62,11 @@ app.get('/health', (c) => {
     status: 'healthy',
   });
 });
+
+// Auth routes
+app.on(['POST', 'GET'], '/api/auth/*', (c) => auth.handler(c.req.raw));
+
+app.use('*', sessionMiddleware);
 
 app.route('/', productsRoutes);
 

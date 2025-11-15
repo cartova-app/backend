@@ -3,11 +3,7 @@
  * This setup is specific to integration tests that need database access
  */
 import { afterAll, beforeAll, beforeEach } from 'vitest';
-import {
-  cleanDatabase,
-  connectDatabase,
-  disconnectDatabase,
-} from '../utils/database.js';
+import { cleanDatabase, connectDatabase, disconnectDatabase } from '../utils/database.js';
 
 /**
  * Setup database connection before all integration tests

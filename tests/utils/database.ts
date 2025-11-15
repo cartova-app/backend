@@ -51,9 +51,7 @@ export async function cleanDatabase(): Promise<void> {
     // Truncate all tables
     for (const { tablename } of tables) {
       if (tablename !== '_prisma_migrations') {
-        await client.$executeRawUnsafe(
-          `TRUNCATE TABLE "${tablename}" CASCADE;`,
-        );
+        await client.$executeRawUnsafe(`TRUNCATE TABLE "${tablename}" CASCADE;`);
       }
     }
 

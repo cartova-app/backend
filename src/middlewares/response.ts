@@ -1,7 +1,4 @@
-import type {
-  RouteConfig,
-  RouteConfigToTypedResponse,
-} from '@hono/zod-openapi';
+import type { RouteConfig, RouteConfigToTypedResponse } from '@hono/zod-openapi';
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
@@ -19,11 +16,7 @@ declare module 'hono' {
   }
 }
 
-function jsonWithMeta<R extends RouteConfig>(
-  this: Context,
-  data: unknown,
-  statusCode: ContentfulStatusCode = 200,
-) {
+function jsonWithMeta<R extends RouteConfig>(this: Context, data: unknown, statusCode: ContentfulStatusCode = 200) {
   return this.json(
     {
       success: true,
