@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node dist/index.js",
     "dev": "dotenv -- tsx watch src/index.ts",
-    "build": "tsc",
+    "build": "prisma generate && tsc",
     "check-types": "tsc --noEmit",
     "test": "dotenv -e .env.test -- vitest",
     "test:watch": "dotenv -e .env.test -- vitest --watch",
@@ -40,5 +40,8 @@
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",
     "vitest": "^4.0.3"
+  },
+  "engines": {
+    "node": "22"
   }
 }
