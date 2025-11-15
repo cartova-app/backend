@@ -9,9 +9,7 @@ export const CreateProductSchema = ProductSchema.omit({
   creator_id: true,
 }).openapi('CreateProduct');
 
-export const ProductIdSchema = ProductSchema.pick({ id: true }).openapi(
-  'ProductId',
-);
+export const ProductIdSchema = ProductSchema.pick({ id: true }).openapi('ProductId');
 
 export const ProductsArraySchema = z.array(ProductSchema).openapi('ProductsArray');
 
