@@ -44,13 +44,10 @@ export function createApiResponseSchema<T extends z.ZodTypeAny>(dataSchema: T) {
         description: 'Indicates if the request was successful',
         example: true,
       }),
-      data: dataSchema.optional().openapi({
+      data: dataSchema.openapi({
         description: 'Response data (present when success is true)',
       }),
-      error: ErrorSchema.optional().openapi({
-        description: 'Error information (present when success is false)',
-      }),
-      meta: MetaSchema.optional().openapi({
+      meta: MetaSchema.openapi({
         description: 'Response metadata',
       }),
     })
@@ -81,9 +78,8 @@ export type ErrorType = z.infer<typeof ErrorSchema>;
 export type MetaType = z.infer<typeof MetaSchema>;
 export type ApiResponse<T = unknown> = {
   success: boolean;
-  data?: T;
-  error?: ErrorType;
-  meta?: MetaType;
+  data: T;
+  meta: MetaType;
 };
 
 /**
