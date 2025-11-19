@@ -31,7 +31,8 @@
     "isolatedModules": true,
     "noUncheckedSideEffectImports": true,
     "moduleDetection": "force",
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "jsx": "react"
   },
   "exclude": ["tests/**/*", "prisma/**/*", "*.config.ts", "dist/**/*"]
 }
