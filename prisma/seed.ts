@@ -100,4 +100,4 @@ for (const userData of users) {
   });
 }
 
-console.log('Seed devpleted');
+console.log('Seed completed');
