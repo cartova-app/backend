@@ -34,8 +34,13 @@ app.openapi(getStoreByIdRoute, async (c) => {
 });
 
 app.openapi(createStoreRoute, async (c) => {
-  const existingStore = await getStoreByDomain(c.req.valid('json').domain, c.organizationId!);
-  if (existingStore) throw new HTTPException(400, { message: 'Store with this domain already exists' });
+  const { domain } = c.req.valid('json');
+
+  if (domain) {
+    const existingStore = await getStoreByDomain(domain, c.organizationId!);
+    if (existingStore) throw new HTTPException(400, { message: 'Store with this domain already exists' });
+  }
+
   const store = await createStore(c.req.valid('json'), c.organizationId!);
   return c.jsonWithMeta<typeof createStoreRoute>(store, 201);
 });
