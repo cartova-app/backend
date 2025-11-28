@@ -1,8 +1,5 @@
-import { exec } from 'node:child_process';
-import { promisify } from 'node:util';
 import { PrismaClient } from '../../src/generated/prisma/client.js';
-
-const execAsync = promisify(exec);
+import ServiceRunner from './service-runner.js';
 
 let prisma: PrismaClient | null = null;
 
@@ -23,8 +20,8 @@ export function getPrismaClient(): PrismaClient {
 export async function resetDatabase(): Promise<void> {
   try {
     // Run prisma migrate reset programmatically
-    // Using --force to skip confirmation and --skip-seed to avoid seeding during tests
-    await execAsync('npx prisma migrate reset --force --skip-seed');
+    const resetServiceRunner = new ServiceRunner('db:reset');
+    await resetServiceRunner.run();
     console.log('✓ Database reset successfully');
   } catch (error) {
     console.error('Failed to reset database:', error);

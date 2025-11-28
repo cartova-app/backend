@@ -59,10 +59,10 @@ Tests are configured in `vitest.config.ts` with the following features:
 Unit tests should test individual functions or modules in isolation:
 
 ```typescript
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from "vitest";
 
-describe('MyFunction', () => {
-  it('should do something', () => {
+describe("MyFunction", () => {
+  it("should do something", () => {
     expect(myFunction()).toBe(expected);
   });
 });
@@ -73,15 +73,15 @@ describe('MyFunction', () => {
 Integration tests can access the database and test multiple components:
 
 ```typescript
-import { describe, it, expect } from 'vitest';
-import { getPrismaClient } from '../utils/database.js';
+import { describe, it, expect } from "vitest";
+import { getPrismaClient } from "../utils/database.js";
 
-describe('User API', () => {
+describe("User API", () => {
   const prisma = getPrismaClient();
 
-  it('should create a user', async () => {
+  it("should create a user", async () => {
     const user = await prisma.user.create({
-      data: { name: 'Test User' }
+      data: { name: "Test User" },
     });
     expect(user).toBeDefined();
   });
@@ -105,10 +105,10 @@ The database is automatically cleaned before each test via the `beforeEach` hook
 ### Manual Database Operations
 
 ```typescript
-import { cleanDatabase, resetDatabase } from '../utils/database.js';
+import { cleanDatabase, resetDatabase } from "../utils/database.js";
 
 // In a test
-it('should handle data', async () => {
+it("should handle data", async () => {
   // Database is already clean from beforeEach
   // ... your test code
 });
@@ -119,7 +119,7 @@ it('should handle data', async () => {
 Mock implementations are available in the `mocks/` directory:
 
 ```typescript
-import { createMockPrismaClient } from '../mocks/prisma.mock.js';
+import { createMockPrismaClient } from "../mocks/prisma.mock.js";
 
 // In your test
 const mockPrisma = createMockPrismaClient();

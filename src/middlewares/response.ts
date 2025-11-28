@@ -32,19 +32,22 @@ function jsonWithMeta<R extends RouteConfig>(this: Context, data: unknown, statu
 }
 
 function errorWithMeta(this: Context, error: ApiError) {
-  return this.json({
-    success: false,
-    error: {
-      message: error.message,
-      code: error.code,
-      details: error.details,
+  return this.json(
+    {
+      success: false,
+      error: {
+        message: error.message,
+        code: error.code,
+        details: error.details,
+      },
+      meta: {
+        timestamp: new Date().toISOString(),
+        path: this.req.path,
+        method: this.req.method,
+      },
     },
-    meta: {
-      timestamp: new Date().toISOString(),
-      path: this.req.path,
-      method: this.req.method,
-    },
-  });
+    error.statusCode as ContentfulStatusCode,
+  );
 }
 
 export const extendContextResponse = createMiddleware(async (c, next) => {
