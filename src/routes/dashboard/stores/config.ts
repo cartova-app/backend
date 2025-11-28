@@ -1,11 +1,10 @@
 import { createRoute } from '@hono/zod-openapi';
 import { StoreSchema } from '../../../generated/zod/schemas/index.js';
-import { requireSignedInUser, requiresRoles } from '../../../middlewares/auth.js';
+import { requiresRoles } from '../../../middlewares/auth.js';
 import { createApiResponseSchema } from '../../../schemas/response.js';
 import { StoreCreateSchema, StoreIdSchema, StoresArraySchema, StoreUpdateSchema } from '../../../schemas/stores.js';
 
 export const getOrganizationStoresRoute = createRoute({
-  middleware: [requireSignedInUser],
   method: 'get',
   path: '/',
   tags: ['Stores'],
@@ -24,7 +23,6 @@ export const getOrganizationStoresRoute = createRoute({
 });
 
 export const getStoreByIdRoute = createRoute({
-  middleware: [requireSignedInUser],
   method: 'get',
   path: '/{id}',
   tags: ['Stores'],

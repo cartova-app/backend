@@ -4,6 +4,8 @@ import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
 import { auth } from '../lib/auth.js';
 
+type Role = 'owner' | 'admin' | 'member';
+
 declare module 'hono' {
   interface Context {
     user: User | null;
@@ -25,7 +27,7 @@ export const sessionMiddleware = createMiddleware(async (c, next) => {
   return next();
 });
 
-export const requireSignedInUser = createMiddleware(async (c, next) => {
+export const requiresSignedInUser = createMiddleware(async (c, next) => {
   if (!c.user) {
     throw new HTTPException(401, { message: 'Unauthorized' });
   }
@@ -41,9 +43,9 @@ export const requiresActiveOrganization = createMiddleware(async (c, next) => {
   return next();
 });
 
-export const requiresRoles = (roles: string[]) =>
+export const requiresRoles = (roles: Role[]) =>
   createMiddleware(async (c, next) => {
-    if (!c.membership || !roles.includes(c.membership.role)) {
+    if (!c.membership || !roles.includes(c.membership.role as Role)) {
       throw new HTTPException(403, { message: 'Forbidden' });
     }
 
