@@ -1,12 +1,16 @@
+import type { Session, User } from 'better-auth';
+import type { Member, Organization } from 'better-auth/plugins';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
 import { auth } from '../lib/auth.js';
 
 declare module 'hono' {
   interface Context {
-    user: typeof auth.$Infer.Session.user | null;
-    session: typeof auth.$Infer.Session.session | null;
+    user: User | null;
+    session: Session | null;
     organizationId: string | null;
+    organization: Organization | null;
+    membership: Member | null;
   }
 }
 
@@ -16,6 +20,7 @@ export const sessionMiddleware = createMiddleware(async (c, next) => {
   c.user = session?.user || null;
   c.session = session?.session || null;
   c.organizationId = session?.session?.activeOrganizationId || null;
+  c.membership = await auth.api.getActiveMember({ headers: c.req.raw.headers });
 
   return next();
 });
@@ -28,10 +33,19 @@ export const requireSignedInUser = createMiddleware(async (c, next) => {
   return next();
 });
 
-export const requireActiveOrganization = createMiddleware(async (c, next) => {
+export const requiresActiveOrganization = createMiddleware(async (c, next) => {
   if (!c.organizationId) {
     throw new HTTPException(403, { message: 'Forbidden' });
   }
 
   return next();
 });
+
+export const requiresRoles = (roles: string[]) =>
+  createMiddleware(async (c, next) => {
+    if (!c.membership || !roles.includes(c.membership.role)) {
+      throw new HTTPException(403, { message: 'Forbidden' });
+    }
+
+    return next();
+  });
