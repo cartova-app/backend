@@ -39,8 +39,9 @@ model Store {
   name        String
   logo        String?
   description String?
-  domain      String   @unique
+  domain      String?  @unique
   theme       String   @default("basic")
+  type        String   @default("ecommerce")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
