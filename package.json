@@ -7,7 +7,7 @@
     "dev": "dotenv -- tsx watch src/index.ts",
     "build": "prisma generate && tsc",
     "check-types": "tsc --noEmit",
-    "pretest": "pnpm db:reset",
+    "pretest": "dotenv -e .env.test -- pnpm db:reset",
     "test": "dotenv -e .env.test -- vitest",
     "test:watch": "dotenv -e .env.test -- vitest --watch",
     "test:ui": "dotenv -e .env.test -- vitest --ui",

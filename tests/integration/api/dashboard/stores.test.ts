@@ -220,8 +220,7 @@ describe('Dashboard Stores API', () => {
       const testUser = await createTestUser('test10@example.com', 'password123', 'Test User 10', 'admin');
 
       const invalidData = {
-        name: 'Invalid Store',
-        // Missing required 'domain' field
+        domain: 'valid.com',
       };
 
       const response = await app.request('/api/dashboard/stores', {
