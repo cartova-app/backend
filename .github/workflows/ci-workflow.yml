@@ -38,6 +38,7 @@ jobs:
       SENDER_EMAIL_ADDRESS: "no-reply@cartova.dev"
       CLIENT_URL: "https://dashboard.cartova.dev"
       RESEND_API_KEY: ${{secrets.RESEND_API_KEY}}
+      EXCHANGE_RATE_API_KEY: ${{secrets.EXCHANGE_RATE_API_KEY}}
 
     steps:
       - name: Checkout repository
