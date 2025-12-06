@@ -8,5 +8,6 @@ export default z
     RESEND_API_KEY: z.string().startsWith('re_').length(36),
     SENDER_EMAIL_ADDRESS: z.email().endsWith('@cartova.dev'),
     CLIENT_URL: z.url(),
+    EXCHANGE_RATE_API_KEY: z.string(),
   })
   .parse(process.env);

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CurrencyCodeSchema } from './currencies.js';
 import { StoreSchema } from '../generated/zod/schemas/index.js';
 
 export const StoreCreateSchema = StoreSchema.omit({
@@ -6,10 +7,19 @@ export const StoreCreateSchema = StoreSchema.omit({
   organizationId: true,
   createdAt: true,
   updatedAt: true,
-}).openapi('StoreCreate');
+})
+  .extend({
+    defaultCurrency: CurrencyCodeSchema.default('EGP'),
+    allowedCurrencies: z.array(CurrencyCodeSchema).default(['EGP']),
+  })
+  .openapi('StoreCreate');
 
 export const StoreUpdateSchema = StoreSchema.omit({ id: true, organizationId: true, createdAt: true, updatedAt: true })
   .partial()
+  .extend({
+    defaultCurrency: CurrencyCodeSchema.optional(),
+    allowedCurrencies: z.array(CurrencyCodeSchema).optional(),
+  })
   .openapi('StoreUpdate');
 
 export const StoresArraySchema = z.array(StoreSchema).openapi('StoresArray');
