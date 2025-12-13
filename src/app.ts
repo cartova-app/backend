@@ -1,5 +1,6 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { Scalar } from '@scalar/hono-api-reference';
+import { cors } from 'hono/cors';
 import { auth } from './lib/auth.js';
 import { sessionMiddleware } from './middlewares/auth.js';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler.js';
@@ -9,6 +10,28 @@ import productsRoutes from './routes/dashboard/products/router.js';
 import storesRoutes from './routes/dashboard/stores/router.js';
 
 const app = new OpenAPIHono();
+
+app.use(
+  '*',
+  cors({
+    origin: (origin) => {
+      // Allow localhost:5173 for client app (vite)
+      if (origin === 'http://localhost:5173') {
+        return origin;
+      }
+      // Allow any subdomain of cartova.dev
+      if (origin.endsWith('.cartova.dev') || origin === 'https://cartova.dev') {
+        return origin;
+      }
+      // Reject other origins
+      return null;
+    },
+    allowHeaders: ['Authorization', 'Content-Type'],
+    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    maxAge: 600,
+    credentials: true,
+  }),
+);
 
 // Global middleware: Request logging
 app.use('*', logger);
