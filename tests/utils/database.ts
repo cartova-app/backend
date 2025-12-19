@@ -1,14 +1,19 @@
+import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../src/generated/prisma/client.js';
 import ServiceRunner from './service-runner.js';
 
 let prisma: PrismaClient | null = null;
+
+const adapter = new PrismaPg({
+  connectionString: process.env.DATABASE_URL,
+});
 
 /**
  * Get or create a singleton PrismaClient instance for testing
  */
 export function getPrismaClient(): PrismaClient {
   if (!prisma) {
-    prisma = new PrismaClient();
+    prisma = new PrismaClient({ adapter });
   }
   return prisma;
 }
