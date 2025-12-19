@@ -7,7 +7,7 @@
     "dev": "dotenv -- tsx watch src/index.ts",
     "build": "prisma generate && tsc",
     "check-types": "tsc --noEmit",
-    "pretest": "dotenv -e .env.test -- pnpm db:reset",
+    "pretest": "pnpm db:reset",
     "test": "dotenv -e .env.test -- vitest",
     "test:watch": "dotenv -e .env.test -- vitest --watch",
     "test:ui": "dotenv -e .env.test -- vitest --ui",
@@ -15,7 +15,7 @@
     "format": "biome format --write",
     "lint": "biome lint",
     "lint:fix": "biome lint --write",
-    "db:reset": "pnpm prisma migrate reset --force"
+    "db:reset": "prisma migrate reset --force --config prisma.test.config.ts"
   },
   "keywords": [],
   "author": "",
@@ -39,6 +39,7 @@
     "@types/node": "^24.9.1",
     "@types/react": "^19.2.6",
     "@vitest/ui": "4.0.3",
+    "dotenv": "^17.2.3",
     "dotenv-cli": "^10.0.0",
     "prisma": "^7.2.0",
     "prisma-zod-generator": "^2.1.2",
