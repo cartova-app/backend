@@ -7,15 +7,14 @@
     "dev": "dotenv -- tsx watch src/index.ts",
     "build": "prisma generate && tsc",
     "check-types": "tsc --noEmit",
-    "pretest": "pnpm db:reset",
+    "pretest": "prisma migrate reset --force --config prisma.test.config.ts",
     "test": "dotenv -e .env.test -- vitest",
     "test:watch": "dotenv -e .env.test -- vitest --watch",
     "test:ui": "dotenv -e .env.test -- vitest --ui",
     "test:coverage": "dotenv -e .env.test -- vitest --coverage",
     "format": "biome format --write",
     "lint": "biome lint",
-    "lint:fix": "biome lint --write",
-    "db:reset": "prisma migrate reset --force --config prisma.test.config.ts"
+    "lint:fix": "biome lint --write"
   },
   "keywords": [],
   "author": "",
