@@ -1,30 +1,54 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
-import { HTTPException } from 'hono/http-exception';
-import { createProduct, getAllProducts, getProductById } from '../../../services/products.js';
-import { createProductRoute, getAllProductsRoute, getProductByIdRoute } from './config.js';
+import { requiresStoreAccess } from '../../../middlewares/auth.js';
+import {
+  createProduct,
+  deleteProduct,
+  getAllProducts,
+  getProductById,
+  updateProduct,
+} from '../../../services/products.js';
+import {
+  createProductRoute,
+  deleteProductRoute,
+  getAllProductsRoute,
+  getProductByIdRoute,
+  updateProductRoute,
+} from './config.js';
 
-const app = new OpenAPIHono().basePath('/api/dashboard/products');
+const router = new OpenAPIHono();
 
-app.openapi(getAllProductsRoute, async (c) => {
-  const products = getAllProducts();
+router.use(requiresStoreAccess);
+
+router.openapi(getAllProductsRoute, async (c) => {
+  const { storeId } = c.req.valid('param');
+  const products = await getAllProducts(storeId);
   return c.jsonWithMeta<typeof getAllProductsRoute>(products);
 });
 
-app.openapi(getProductByIdRoute, async (c) => {
-  const { id } = c.req.valid('param');
-
-  const product = getProductById(id);
-  if (!product) {
-    throw new HTTPException(404, { message: 'Product not found' });
-  }
-
+router.openapi(getProductByIdRoute, async (c) => {
+  const { storeId, id } = c.req.valid('param');
+  const product = await getProductById(storeId, id);
   return c.jsonWithMeta<typeof getProductByIdRoute>(product);
 });
 
-app.openapi(createProductRoute, async (c) => {
+router.openapi(createProductRoute, async (c) => {
+  const { storeId } = c.req.valid('param');
   const body = c.req.valid('json');
-  const newProduct = createProduct(body);
+  const newProduct = await createProduct(body, c.user!.id, storeId);
   return c.jsonWithMeta<typeof createProductRoute>(newProduct, 201);
 });
 
-export default app;
+router.openapi(updateProductRoute, async (c) => {
+  const { storeId, id } = c.req.valid('param');
+  const body = c.req.valid('json');
+  const updatedProduct = await updateProduct(storeId, id, body);
+  return c.jsonWithMeta<typeof updateProductRoute>(updatedProduct);
+});
+
+router.openapi(deleteProductRoute, async (c) => {
+  const { storeId, id } = c.req.valid('param');
+  const deletedProduct = await deleteProduct(storeId, id);
+  return c.jsonWithMeta<typeof deleteProductRoute>(deletedProduct);
+});
+
+export default router;

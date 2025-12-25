@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { CurrencyCodeSchema } from './currencies.js';
 import { StoreSchema } from '../generated/zod/schemas/index.js';
+import { CurrencyCodeSchema } from './currencies.js';
 
 export const StoreCreateSchema = StoreSchema.omit({
   id: true,
