@@ -2,6 +2,7 @@ import { createRoute } from '@hono/zod-openapi';
 import {
   ProductCreateSchema,
   ProductIdParamsSchema,
+  ProductQuerySchema,
   ProductSchema,
   ProductStoreIdSchema,
   ProductsArraySchema,
@@ -17,6 +18,7 @@ export const getAllProductsRoute = createRoute({
   description: 'Retrieve the complete list of products available in the dashboard.',
   request: {
     params: ProductStoreIdSchema,
+    query: ProductQuerySchema,
   },
   responses: {
     200: {

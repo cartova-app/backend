@@ -19,9 +19,10 @@ const router = new OpenAPIHono();
 
 router.use(requiresStoreAccess);
 
+// TODO: implement response schema for pagination
 router.openapi(getAllProductsRoute, async (c) => {
   const { storeId } = c.req.valid('param');
-  const products = await getAllProducts(storeId);
+  const products = await getAllProducts(storeId, c.req.valid('query'));
   return c.jsonWithMeta<typeof getAllProductsRoute>(products);
 });
 

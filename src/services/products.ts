@@ -1,11 +1,25 @@
 import { HTTPException } from 'hono/http-exception';
+import type { ProductWhereInput } from '../generated/prisma/models.js';
 import { prisma } from '../lib/prisma.js';
-import type { ProductCreate } from '../schemas/products.js';
+import type { ProductCreate, ProductQuery } from '../schemas/products.js';
 
-export const getAllProducts = async (storeId: string) => {
+export const getAllProducts = async (storeId: string, query: ProductQuery) => {
+  const { q, page = 1, limit = 10, categories, full, sort = 'asc', sortBy } = query;
+  const where: ProductWhereInput = { storeId };
+  if (q) {
+    where.OR = [{ name: { contains: q, mode: 'insensitive' } }, { description: { contains: q, mode: 'insensitive' } }];
+  }
+
+  if (categories) where.categories = { some: { id: { in: categories } } };
+  if (sortBy) where[sortBy] = sort;
+  const skip = (page - 1) * limit;
+  const take = limit;
+
   return prisma.product.findMany({
-    where: { storeId },
-    include: { store: true, creator: true, categories: true },
+    where,
+    skip,
+    take,
+    include: { store: full, creator: full, categories: true },
   });
 };
 

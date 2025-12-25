@@ -1,9 +1,22 @@
+import type { StoreWhereInput } from '../generated/prisma/models.js';
 import { prisma } from '../lib/prisma.js';
-import type { StoreCreate, StoreUpdate } from '../schemas/stores.js';
+import type { StoreCreate, StoresQuery, StoreUpdate } from '../schemas/stores.js';
 
-// TODO: implement filters
-export const getAllStores = async (organizationId: string) => {
-  return await prisma.store.findMany({ where: { organizationId } });
+export const getAllStores = async (organizationId: string, query: StoresQuery) => {
+  const { page = 1, limit = 10, sort = 'asc', sortBy, q } = query;
+  const where: StoreWhereInput = { organizationId };
+  if (q) {
+    where.OR = [
+      { name: { contains: q, mode: 'insensitive' } },
+      { description: { contains: q, mode: 'insensitive' } },
+      { domain: { contains: q, mode: 'insensitive' } },
+    ];
+  }
+
+  if (sortBy) where[sortBy] = sort;
+  const skip = (page - 1) * limit;
+  const take = limit;
+  return await prisma.store.findMany({ where, skip, take });
 };
 
 export const getStoreById = async (id: string, organizationId: string) => {

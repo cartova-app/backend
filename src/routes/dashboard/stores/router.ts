@@ -23,7 +23,7 @@ const router = new OpenAPIHono().basePath('/api/dashboard/stores');
 router.use(requiresSignedInUser, requiresActiveOrganization);
 
 router.openapi(getOrganizationStoresRoute, async (c) => {
-  const stores = await getAllStores(c.organizationId!);
+  const stores = await getAllStores(c.organizationId!, c.req.valid('query'));
   return c.jsonWithMeta<typeof getOrganizationStoresRoute>(stores);
 });
 
