@@ -6,21 +6,35 @@ import type { ProductCreate, ProductQuery } from '../schemas/products.js';
 export const getAllProducts = async (storeId: string, query: ProductQuery) => {
   const { q, page = 1, limit = 10, categories, full, sort = 'asc', sortBy } = query;
   const where: ProductWhereInput = { storeId };
+
   if (q) {
     where.OR = [{ name: { contains: q, mode: 'insensitive' } }, { description: { contains: q, mode: 'insensitive' } }];
   }
 
   if (categories) where.categories = { some: { id: { in: categories } } };
-  if (sortBy) where[sortBy] = sort;
-  const skip = (page - 1) * limit;
-  const take = limit;
+  const skip = (Number(page) - 1) * Number(limit);
+  const take = Number(limit);
 
-  return prisma.product.findMany({
-    where,
-    skip,
-    take,
-    include: { store: full, creator: full, categories: true },
-  });
+  const orderBy = sortBy ? { [sortBy]: sort } : undefined;
+
+  const [products, total] = await Promise.all([
+    prisma.product.findMany({
+      where,
+      skip,
+      take,
+      orderBy,
+      include: { store: full, creator: full, categories: true },
+    }),
+    prisma.product.count({ where }),
+  ]);
+
+  // TODO: refactor pagination response
+  return {
+    products,
+    page,
+    total,
+    lastPage: Math.ceil(total / Number(limit)),
+  };
 };
 
 export const getProductById = async (storeId: string, id: string) => {

@@ -55,7 +55,11 @@ export const requiresStoreAccess = createMiddleware(async (c, next) => {
     throw new HTTPException(403, { message: 'Organization context is required' });
   }
 
-  await getStoreById(storeId, c.organizationId);
+  const store = await getStoreById(storeId, c.organizationId);
+
+  if (!store) {
+    throw new HTTPException(404, { message: 'Store not found' });
+  }
 
   return next();
 });

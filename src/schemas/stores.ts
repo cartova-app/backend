@@ -28,8 +28,8 @@ export const StoreIdSchema = StoreSchema.pick({ id: true }).openapi('StoreId');
 
 export const StoresQuerySchema = z
   .object({
-    page: z.number().min(1).default(1).optional(),
-    limit: z.number().min(1).max(100).default(10).optional(),
+    page: z.string().min(1).default('1').optional(),
+    limit: z.string().min(1).max(100).default('10').optional(),
     sort: z.enum(['asc', 'desc']).optional(),
     sortBy: z.enum(['name', 'createdAt', 'updatedAt']).optional(),
     q: z.string().optional(),

@@ -25,12 +25,15 @@ export interface TestUser {
  * Create a test user with organization and membership
  */
 export async function createTestUser(
-  email: string,
   password: string,
   name: string,
   role: 'admin' | 'owner' | 'member' = 'member',
 ): Promise<TestUser> {
   const prisma = getPrismaClient();
+
+  // Generate a random email
+  const randomId = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+  const email = `test-${randomId}@example.com`;
 
   const { user } = await auth.api.signUpEmail({
     body: {

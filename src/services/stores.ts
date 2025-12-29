@@ -13,10 +13,21 @@ export const getAllStores = async (organizationId: string, query: StoresQuery) =
     ];
   }
 
-  if (sortBy) where[sortBy] = sort;
-  const skip = (page - 1) * limit;
-  const take = limit;
-  return await prisma.store.findMany({ where, skip, take });
+  const skip = (Number(page) - 1) * Number(limit);
+  const take = Number(limit);
+  const orderBy = sortBy ? { [sortBy]: sort } : undefined;
+  const [stores, total] = await Promise.all([
+    prisma.store.findMany({ where, skip, take, orderBy }),
+    prisma.store.count({ where }),
+  ]);
+
+  // TODO: refactor pagination response
+  return {
+    stores,
+    page,
+    total,
+    lastPage: Math.ceil(total / Number(limit)),
+  };
 };
 
 export const getStoreById = async (id: string, organizationId: string) => {
