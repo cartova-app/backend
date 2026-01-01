@@ -6,7 +6,6 @@ import { sessionMiddleware } from './middlewares/auth.js';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler.js';
 import { logger } from './middlewares/logger.js';
 import { extendContextResponse } from './middlewares/response.js';
-import productsRoutes from './routes/dashboard/products/router.js';
 import storesRoutes from './routes/dashboard/stores/router.js';
 
 const app = new OpenAPIHono();
@@ -92,7 +91,6 @@ app.on(['POST', 'GET'], '/api/auth/*', (c) => auth.handler(c.req.raw));
 
 app.use('*', sessionMiddleware);
 
-app.route('/', productsRoutes);
 app.route('/', storesRoutes);
 
 export default app;

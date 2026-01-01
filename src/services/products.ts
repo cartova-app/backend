@@ -1,127 +1,106 @@
-import type { CreateProduct, Product } from '../schemas/products.js';
+import { HTTPException } from 'hono/http-exception';
+import type { ProductCreateArgs, ProductUpdateArgs, ProductWhereInput } from '../generated/prisma/models.js';
+import { saveImageToStorage } from '../lib/filemanager.js';
+import { prisma } from '../lib/prisma.js';
+import type { ProductCreate, ProductQuery, ProductUpdate } from '../schemas/products.js';
 
-const products: Product[] = [
-  {
-    id: '21d68c3f-d9c9-48e2-8c7e-ce70105a5455',
-    name: 'Dell G15 5510',
-    description: 'A very cool laptop',
-    price: 15000,
-    quantity: 20,
-    images: ['images/dell-g15-5510'],
-    storeId: 'a69d579e-4b35-4a3b-a9cc-cc7c6354c2a4',
-    creatorId: 'be9ace56-02d4-4906-8973-ab7069982705',
-    categories: ['electronics', 'computers'],
-    createdAt: new Date('2023-10-01T10:00:00Z'),
-    updatedAt: new Date('2023-10-05T12:00:00Z'),
-    creator: undefined,
-    store: undefined,
-  },
-  {
-    id: '682df294-808a-4278-bdd2-b3713555a38d',
-    name: 'iPhone 16 pro',
-    description: 'A very bad and expensive phone',
-    price: 76000,
-    quantity: 6,
-    images: ['images/iphone-16-pro'],
-    storeId: 'a69d579e-4b35-4a3b-a9cc-cc7c6354c2a4',
-    creatorId: 'be9ace56-02d4-4906-8973-ab7069982705',
-    categories: ['electronics', 'phones'],
-    createdAt: new Date('2023-11-15T09:30:00Z'),
-    updatedAt: new Date('2023-11-20T11:45:00Z'),
-    creator: undefined,
-    store: undefined,
-  },
-  {
-    id: 'df0ad0e7-c93b-4423-abfb-a6e9987375d3',
-    name: 'Samsung Galaxy A24',
-    description: 'A good and cheap phone',
-    price: 12000,
-    quantity: 30,
-    images: ['images/samsung-galaxy-a24'],
-    storeId: 'a69d579e-4b35-4a3b-a9cc-cc7c6354c2a4',
-    creatorId: 'be9ace56-02d4-4906-8973-ab7069982705',
-    categories: ['electronics', 'phones'],
-    createdAt: new Date('2023-09-10T14:20:00Z'),
-    updatedAt: new Date('2023-09-15T16:35:00Z'),
-    creator: undefined,
-    store: undefined,
-  },
-];
+export const getAllProducts = async (storeId: string, query: ProductQuery) => {
+  const { q, page = 1, limit = 10, categories, full, sort = 'asc', sortBy } = query;
+  const where: ProductWhereInput = { storeId };
 
-/**
- * Get all products from the store
- * @returns Array of all products
- */
-export const getAllProducts = (): Product[] => {
-  return products;
+  if (q) {
+    where.OR = [{ name: { contains: q, mode: 'insensitive' } }, { description: { contains: q, mode: 'insensitive' } }];
+  }
+
+  if (categories) where.categories = { some: { id: { in: categories } } };
+  const skip = (Number(page) - 1) * Number(limit);
+  const take = Number(limit);
+
+  const orderBy = sortBy ? { [sortBy]: sort } : undefined;
+
+  const [products, total] = await Promise.all([
+    prisma.product.findMany({
+      where,
+      skip,
+      take,
+      orderBy,
+      include: { store: full, creator: full, categories: true },
+    }),
+    prisma.product.count({ where }),
+  ]);
+
+  // TODO: refactor pagination response
+  return {
+    products,
+    page,
+    total,
+    lastPage: Math.ceil(total / Number(limit)),
+  };
 };
 
-/**
- * Get a single product by ID
- * @param id - Product UUID
- * @returns Product if found, undefined if not found
- */
-export const getProductById = (id: string): Product | undefined => {
-  return products.find((product) => product.id === id);
+export const getProductById = async (storeId: string, id: string) => {
+  return prisma.product.findUnique({
+    where: { storeId, id },
+    include: { store: true, creator: true, categories: true },
+  });
 };
 
-/**
- * Create a new product
- * @param productData - Product data without auto-generated fields
- * @returns The created product with auto-generated fields
- */
-export const createProduct = (productData: CreateProduct): Product => {
-  const newProduct: Product = {
-    id: crypto.randomUUID(),
-    ...productData,
-    images: productData.images || ['images/default-product'],
-    storeId: 'a69d579e-4b35-4a3b-a9cc-cc7c6354c2a4', // Mock store ID
-    creatorId: 'be9ace56-02d4-4906-8973-ab7069982705', // Mock creator ID
-    createdAt: new Date(),
-    updatedAt: new Date(),
-    creator: undefined,
-    store: undefined,
+export const createProduct = async (productData: ProductCreate, userId: string, storeId: string) => {
+  const images = Array.isArray(productData.addedImages)
+    ? await Promise.all(productData.addedImages?.map((image) => saveImageToStorage(image)) ?? [])
+    : [];
+
+  const data: ProductCreateArgs['data'] = {
+    name: productData.name,
+    description: productData.description,
+    price: productData.price,
+    quantity: productData.quantity,
+    images,
+    storeId,
+    creatorId: userId,
+    categories: {
+      connect: productData.inputCategories?.map((category) => ({ id: category })) ?? [],
+    },
   };
 
-  products.push(newProduct);
-  return newProduct;
+  return prisma.product.create({
+    data,
+    include: { store: true, creator: true, categories: true },
+  });
 };
 
-/**
- * Update an existing product
- * @param id - Product UUID
- * @param updateData - Partial product data to update
- * @returns Updated product if found, undefined if not found
- */
-export const updateProduct = (id: string, updateData: Partial<CreateProduct>): Product | undefined => {
-  const productIndex = products.findIndex((product) => product.id === id);
-  if (productIndex === -1) return undefined;
+export const updateProduct = async (storeId: string, id: string, updateData: ProductUpdate) => {
+  const product = await prisma.product.findUnique({ where: { storeId, id } });
 
-  products[productIndex] = {
-    ...products[productIndex],
-    ...updateData,
-  } as Product;
+  if (!product) throw new HTTPException(404, { message: 'Product not found' });
+  if (product.storeId !== storeId) throw new HTTPException(404, { message: 'Product not found' });
 
-  return products[productIndex];
+  if (updateData.removedImages) {
+    product.images = product.images?.filter((image) => !updateData.removedImages?.includes(image)) ?? [];
+  }
+
+  if (updateData.addedImages && Array.isArray(updateData.addedImages)) {
+    const images = await Promise.all(updateData.addedImages.map((image) => saveImageToStorage(image)));
+    product.images = [...(product.images ?? []), ...images];
+  }
+
+  const data: ProductUpdateArgs['data'] = {
+    name: updateData.name,
+    description: updateData.description,
+    price: updateData.price,
+    quantity: updateData.quantity,
+    images: product.images,
+    categories: {
+      set: updateData.inputCategories?.map((category) => ({ id: category })) ?? [],
+    },
+  };
+
+  return prisma.product.update({ where: { id }, data });
 };
 
-/**
- * Delete a product by ID
- * @param id - Product UUID
- * @returns true if deleted, false if not found
- */
-export const deleteProduct = (id: string): boolean => {
-  const productIndex = products.findIndex((product) => product.id === id);
-  if (productIndex === -1) return false;
-
-  products.splice(productIndex, 1);
-  return true;
-};
-
-/**
- * Get products count
- * @returns Total number of products
- */
-export const getProductsCount = (): number => {
-  return products.length;
+export const deleteProduct = async (storeId: string, id: string) => {
+  const product = await prisma.product.findUnique({ where: { storeId, id } });
+  if (!product) throw new HTTPException(404, { message: 'Product not found' });
+  if (product.storeId !== storeId) throw new HTTPException(403, { message: 'Product not found' });
+  return prisma.product.delete({ where: { id } });
 };

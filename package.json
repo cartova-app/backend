@@ -28,6 +28,7 @@
     "@react-email/components": "^1.0.1",
     "@scalar/hono-api-reference": "^0.9.22",
     "better-auth": "^1.3.34",
+    "file-type": "^21.2.0",
     "hono": "^4.10.3",
     "react": "^19.2.0",
     "resend": "^6.5.1",

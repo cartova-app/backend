@@ -4,6 +4,9 @@ export default defineConfig({
   test: {
     // Run tests sequentially (in band)
     pool: 'forks',
+
+    fileParallelism: false,
+
     // Test environment
     environment: 'node',
 

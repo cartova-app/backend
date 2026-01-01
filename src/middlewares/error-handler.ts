@@ -11,5 +11,6 @@ export const notFoundHandler: NotFoundHandler = (c) => {
 };
 
 export const errorHandler: ErrorHandler = (err, c) => {
+  console.error(err);
   return c.errorWithMeta(fromError(err));
 };

@@ -3,3 +3,6 @@ node_modules
 .env
 .env.test
 dist
+images/**/*
+!images/.gitkeep
+*/playground.ts

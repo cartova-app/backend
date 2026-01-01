@@ -2,7 +2,13 @@ import { createRoute } from '@hono/zod-openapi';
 import { StoreSchema } from '../../../generated/zod/schemas/index.js';
 import { requiresRoles } from '../../../middlewares/auth.js';
 import { createApiResponseSchema } from '../../../schemas/response.js';
-import { StoreCreateSchema, StoreIdSchema, StoresArraySchema, StoreUpdateSchema } from '../../../schemas/stores.js';
+import {
+  StoreCreateSchema,
+  StoreIdSchema,
+  StoresArraySchema,
+  StoresQuerySchema,
+  StoreUpdateSchema,
+} from '../../../schemas/stores.js';
 
 export const getOrganizationStoresRoute = createRoute({
   method: 'get',
@@ -10,6 +16,9 @@ export const getOrganizationStoresRoute = createRoute({
   tags: ['Stores'],
   summary: 'Get all stores for the organization',
   description: 'Retrieve the complete list of stores for the organization.',
+  request: {
+    query: StoresQuerySchema,
+  },
   responses: {
     200: {
       description: 'List of all stores',

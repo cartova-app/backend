@@ -9,6 +9,7 @@ import {
   getStoreById,
   updateStore,
 } from '../../../services/stores.js';
+import productsRoutes from '../products/router.js';
 import {
   createStoreRoute,
   deleteStoreRoute,
@@ -17,23 +18,23 @@ import {
   updateStoreRoute,
 } from './config.js';
 
-const app = new OpenAPIHono().basePath('/api/dashboard/stores');
+const router = new OpenAPIHono().basePath('/api/dashboard/stores');
 
-app.use(requiresSignedInUser, requiresActiveOrganization);
+router.use(requiresSignedInUser, requiresActiveOrganization);
 
-app.openapi(getOrganizationStoresRoute, async (c) => {
-  const stores = await getAllStores(c.organizationId!);
+router.openapi(getOrganizationStoresRoute, async (c) => {
+  const stores = await getAllStores(c.organizationId!, c.req.valid('query'));
   return c.jsonWithMeta<typeof getOrganizationStoresRoute>(stores);
 });
 
-app.openapi(getStoreByIdRoute, async (c) => {
+router.openapi(getStoreByIdRoute, async (c) => {
   const { id } = c.req.valid('param');
   const store = await getStoreById(id, c.organizationId!);
   if (!store) throw new HTTPException(404, { message: 'Store not found' });
   return c.jsonWithMeta<typeof getStoreByIdRoute>(store);
 });
 
-app.openapi(createStoreRoute, async (c) => {
+router.openapi(createStoreRoute, async (c) => {
   const { domain } = c.req.valid('json');
 
   if (domain) {
@@ -45,7 +46,7 @@ app.openapi(createStoreRoute, async (c) => {
   return c.jsonWithMeta<typeof createStoreRoute>(store, 201);
 });
 
-app.openapi(updateStoreRoute, async (c) => {
+router.openapi(updateStoreRoute, async (c) => {
   const { id } = c.req.valid('param');
   const store = await getStoreById(id, c.organizationId!);
   if (!store) throw new HTTPException(404, { message: 'Store not found' });
@@ -53,7 +54,7 @@ app.openapi(updateStoreRoute, async (c) => {
   return c.jsonWithMeta<typeof updateStoreRoute>(updatedStore);
 });
 
-app.openapi(deleteStoreRoute, async (c) => {
+router.openapi(deleteStoreRoute, async (c) => {
   const { id } = c.req.valid('param');
   const store = await getStoreById(id, c.organizationId!);
   if (!store) throw new HTTPException(404, { message: 'Store not found' });
@@ -61,4 +62,6 @@ app.openapi(deleteStoreRoute, async (c) => {
   return c.jsonWithMeta<typeof deleteStoreRoute>(deletedStore);
 });
 
-export default app;
+router.route('/:storeId/products', productsRoutes);
+
+export default router;

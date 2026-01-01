@@ -3,6 +3,7 @@ import type { Member, Organization } from 'better-auth/plugins';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
 import { auth } from '../lib/auth.js';
+import { getStoreById } from '../services/stores.js';
 
 type Role = 'owner' | 'admin' | 'member';
 
@@ -22,7 +23,7 @@ export const sessionMiddleware = createMiddleware(async (c, next) => {
   c.user = session?.user || null;
   c.session = session?.session || null;
   c.organizationId = session?.session?.activeOrganizationId || null;
-  c.membership = await auth.api.getActiveMember({ headers: c.req.raw.headers });
+  c.membership = c.user ? await auth.api.getActiveMember({ headers: c.req.raw.headers }) : null;
 
   return next();
 });
@@ -38,6 +39,26 @@ export const requiresSignedInUser = createMiddleware(async (c, next) => {
 export const requiresActiveOrganization = createMiddleware(async (c, next) => {
   if (!c.organizationId) {
     throw new HTTPException(403, { message: 'Forbidden' });
+  }
+
+  return next();
+});
+
+export const requiresStoreAccess = createMiddleware(async (c, next) => {
+  const storeId = c.req.param('storeId');
+
+  if (!storeId) {
+    throw new HTTPException(400, { message: 'storeId parameter is required' });
+  }
+
+  if (!c.organizationId) {
+    throw new HTTPException(403, { message: 'Organization context is required' });
+  }
+
+  const store = await getStoreById(storeId, c.organizationId);
+
+  if (!store) {
+    throw new HTTPException(404, { message: 'Store not found' });
   }
 
   return next();
