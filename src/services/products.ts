@@ -1,7 +1,8 @@
 import { HTTPException } from 'hono/http-exception';
-import type { ProductWhereInput } from '../generated/prisma/models.js';
+import type { ProductCreateArgs, ProductUpdateArgs, ProductWhereInput } from '../generated/prisma/models.js';
+import { saveImageToStorage } from '../lib/filemanager.js';
 import { prisma } from '../lib/prisma.js';
-import type { ProductCreate, ProductQuery } from '../schemas/products.js';
+import type { ProductCreate, ProductQuery, ProductUpdate } from '../schemas/products.js';
 
 export const getAllProducts = async (storeId: string, query: ProductQuery) => {
   const { q, page = 1, limit = 10, categories, full, sort = 'asc', sortBy } = query;
@@ -45,17 +46,56 @@ export const getProductById = async (storeId: string, id: string) => {
 };
 
 export const createProduct = async (productData: ProductCreate, userId: string, storeId: string) => {
+  const images = Array.isArray(productData.addedImages)
+    ? await Promise.all(productData.addedImages?.map((image) => saveImageToStorage(image)) ?? [])
+    : [];
+
+  const data: ProductCreateArgs['data'] = {
+    name: productData.name,
+    description: productData.description,
+    price: productData.price,
+    quantity: productData.quantity,
+    images,
+    storeId,
+    creatorId: userId,
+    categories: {
+      connect: productData.inputCategories?.map((category) => ({ id: category })) ?? [],
+    },
+  };
+
   return prisma.product.create({
-    data: { ...productData, storeId, creatorId: userId },
+    data,
     include: { store: true, creator: true, categories: true },
   });
 };
 
-export const updateProduct = async (storeId: string, id: string, updateData: Partial<ProductCreate>) => {
+export const updateProduct = async (storeId: string, id: string, updateData: ProductUpdate) => {
   const product = await prisma.product.findUnique({ where: { storeId, id } });
+
   if (!product) throw new HTTPException(404, { message: 'Product not found' });
-  if (product.storeId !== storeId) throw new HTTPException(403, { message: 'Product not found' });
-  return prisma.product.update({ where: { id }, data: updateData });
+  if (product.storeId !== storeId) throw new HTTPException(404, { message: 'Product not found' });
+
+  if (updateData.removedImages) {
+    product.images = product.images?.filter((image) => !updateData.removedImages?.includes(image)) ?? [];
+  }
+
+  if (updateData.addedImages && Array.isArray(updateData.addedImages)) {
+    const images = await Promise.all(updateData.addedImages.map((image) => saveImageToStorage(image)));
+    product.images = [...(product.images ?? []), ...images];
+  }
+
+  const data: ProductUpdateArgs['data'] = {
+    name: updateData.name,
+    description: updateData.description,
+    price: updateData.price,
+    quantity: updateData.quantity,
+    images: product.images,
+    categories: {
+      set: updateData.inputCategories?.map((category) => ({ id: category })) ?? [],
+    },
+  };
+
+  return prisma.product.update({ where: { id }, data });
 };
 
 export const deleteProduct = async (storeId: string, id: string) => {

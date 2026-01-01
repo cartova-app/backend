@@ -63,7 +63,7 @@ export const createProductRoute = createRoute({
     params: ProductStoreIdSchema,
     body: {
       content: {
-        'application/json': {
+        'multipart/form-data': {
           schema: ProductCreateSchema,
         },
       },
@@ -92,7 +92,7 @@ export const updateProductRoute = createRoute({
     params: ProductIdParamsSchema,
     body: {
       content: {
-        'application/json': {
+        'multipart/form-data': {
           schema: ProductUpdateSchema,
         },
       },

@@ -1,21 +1,25 @@
 import { z } from '@hono/zod-openapi';
 import { ProductModelSchema } from '../generated/zod/schemas/index.js';
+import { FileSchema } from '../utils/files.js';
 
 export const ProductSchema = ProductModelSchema.omit({ store: true }).openapi('Product');
 
-export const ProductCreateSchema = ProductSchema.omit({
-  id: true,
-  storeId: true,
-  creatorId: true,
-  createdAt: true,
-  updatedAt: true,
-  creator: true,
-  categories: true,
-})
-  .extend({
+export const ProductCreateSchema = z
+  .object({
+    name: z.string(),
     description: z.string().optional(),
+    price: z.coerce.number(),
+    quantity: z.coerce.number(),
+    addedImages: z.array(FileSchema).max(10).or(FileSchema).optional(),
+    inputCategories: z.array(z.string()).optional(),
   })
   .openapi('ProductCreate');
+
+export const ProductUpdateSchema = ProductCreateSchema.partial()
+  .extend({
+    removedImages: z.array(z.string()).optional(),
+  })
+  .openapi('ProductUpdate');
 
 export const ProductStoreIdSchema = z.object({
   storeId: z.string(),
@@ -37,8 +41,6 @@ export const ProductQuerySchema = z
     sortBy: z.enum(['name', 'price', 'createdAt', 'updatedAt']).optional(),
   })
   .openapi('ProductQuery');
-
-export const ProductUpdateSchema = ProductCreateSchema.partial().openapi('ProductUpdate');
 
 export const ProductsArraySchema = z.array(ProductSchema).openapi('ProductsArray');
 
