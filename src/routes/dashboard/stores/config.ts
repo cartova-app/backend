@@ -1,9 +1,9 @@
 import { describeRoute, resolver, validator } from 'hono-openapi';
+import { paginatedResultSchema } from '../../../schemas/pagination.js';
 import {
   StoreCreateSchema,
   StoreIdParamsSchema,
   StoreSchema,
-  StoresArraySchema,
   StoresQuerySchema,
   StoreUpdateSchema,
 } from '../../../schemas/stores.js';
@@ -17,7 +17,7 @@ export const getOrganizationStoresRoute = [
       200: {
         description: 'List of all stores',
         content: {
-          'application/json': { schema: resolver(StoresArraySchema) },
+          'application/json': { schema: resolver(paginatedResultSchema(StoreSchema)) },
         },
       },
     },

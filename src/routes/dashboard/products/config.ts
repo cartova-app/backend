@@ -1,10 +1,10 @@
 import { describeRoute, resolver, validator } from 'hono-openapi';
+import { paginatedResultSchema } from '../../../schemas/pagination.js';
 import {
   ProductCreateSchema,
   ProductIdParamsSchema,
   ProductQuerySchema,
   ProductSchema,
-  ProductsArraySchema,
   ProductUpdateSchema,
 } from '../../../schemas/products.js';
 import { StoreIdParamsSchema } from '../../../schemas/stores.js';
@@ -18,7 +18,7 @@ export const getAllProductsRoute = [
       200: {
         description: 'List of all store products',
         content: {
-          'application/json': { schema: resolver(ProductsArraySchema) },
+          'application/json': { schema: resolver(paginatedResultSchema(ProductSchema)) },
         },
       },
     },

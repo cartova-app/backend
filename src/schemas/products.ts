@@ -36,11 +36,8 @@ export const ProductQuerySchema = z
   })
   .and(paginationQuerySchema);
 
-export const ProductsArraySchema = z.array(ProductSchema);
-
 export type Product = z.infer<typeof ProductSchema>;
 export type ProductCreate = z.infer<typeof ProductCreateSchema>;
 export type ProductIdParams = z.infer<typeof ProductIdParamsSchema>;
 export type ProductQuery = z.infer<typeof ProductQuerySchema>;
 export type ProductUpdate = z.infer<typeof ProductUpdateSchema>;
-export type ProductsArray = z.infer<typeof ProductsArraySchema>;

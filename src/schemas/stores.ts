@@ -21,7 +21,6 @@ export const StoreUpdateSchema = StoreCreateSchema.partial().extend({
   allowedCurrencies: z.array(CurrencyCodeSchema).optional(),
 });
 
-export const StoresArraySchema = z.array(StoreSchema);
 export const StoreIdParamsSchema = z.object({ storeId: z.uuid() });
 export const StoresQuerySchema = z
   .object({
@@ -34,6 +33,5 @@ export const StoresQuerySchema = z
 export type Store = z.infer<typeof StoreSchema>;
 export type StoreCreate = z.infer<typeof StoreCreateSchema>;
 export type StoreUpdate = z.infer<typeof StoreUpdateSchema>;
-export type StoresArray = z.infer<typeof StoresArraySchema>;
 export type StoreIdParams = z.infer<typeof StoreIdParamsSchema>;
 export type StoresQuery = z.infer<typeof StoresQuerySchema>;
