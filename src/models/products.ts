@@ -1,0 +1,37 @@
+import { relations } from 'drizzle-orm';
+import { doublePrecision, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { users } from './auth.js';
+import { categories } from './categories.js';
+import { stores } from './stores.js';
+
+export const products = pgTable('products', {
+  id: uuid().primaryKey().defaultRandom(),
+  name: text().notNull(),
+  description: text(),
+  price: doublePrecision().notNull(),
+  images: text().array().notNull().default([]),
+  quantity: integer().notNull().default(0),
+  createdAt: timestamp().defaultNow().notNull(),
+  updatedAt: timestamp()
+    .defaultNow()
+    .$onUpdateFn(() => new Date())
+    .notNull(),
+  storeId: uuid()
+    .notNull()
+    .references(() => stores.id),
+  creatorId: text()
+    .notNull()
+    .references(() => users.id),
+});
+
+export const productsRelations = relations(products, ({ one, many }) => ({
+  store: one(stores, {
+    fields: [products.storeId],
+    references: [stores.id],
+  }),
+  creator: one(users, {
+    fields: [products.creatorId],
+    references: [users.id],
+  }),
+  categories: many(categories),
+}));

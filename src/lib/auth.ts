@@ -1,18 +1,20 @@
 import { type BetterAuthPlugin, betterAuth } from 'better-auth';
-import { prismaAdapter } from 'better-auth/adapters/prisma';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { bearer, openAPI, organization } from 'better-auth/plugins';
 import env from '../env.js';
 import { sendForgotPasswordEmail, sendOrganizationInvitationEmail } from '../services/emails.js';
-import { prisma } from './prisma.js';
+import { db } from './db.js';
 
 export const auth = betterAuth({
-  database: prismaAdapter(prisma, {
-    provider: 'postgresql',
+  database: drizzleAdapter(db, {
+    provider: 'pg',
+    usePlural: true,
+    camelCase: true,
   }),
 
   emailAndPassword: {
     enabled: true,
-    sendResetPassword: async ({ user, url, token }, request) => {
+    sendResetPassword: async ({ user, url }) => {
       await sendForgotPasswordEmail(user.name, user.email, url);
     },
   },

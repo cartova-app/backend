@@ -1,7 +1,5 @@
 import { HTTPException } from 'hono/http-exception';
-import type { ProductCreateArgs, ProductUpdateArgs, ProductWhereInput } from '../generated/prisma/models.js';
 import { saveImageToStorage } from '../lib/filemanager.js';
-import { prisma } from '../lib/prisma.js';
 import type { ProductCreate, ProductQuery, ProductUpdate } from '../schemas/products.js';
 
 export const getAllProducts = async (storeId: string, query: ProductQuery) => {

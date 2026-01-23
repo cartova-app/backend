@@ -1,8 +1,12 @@
 import { z } from '@hono/zod-openapi';
-import { ProductModelSchema } from '../generated/zod/schemas/index.js';
+import { createSelectSchema } from 'drizzle-zod';
+import { products } from '../models/products.js';
 import { FileSchema } from '../utils/files.js';
 
-export const ProductSchema = ProductModelSchema.omit({ store: true }).openapi('Product');
+export const ProductSchema = createSelectSchema(products, {
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+}).openapi('Product');
 
 export const ProductCreateSchema = z
   .object({

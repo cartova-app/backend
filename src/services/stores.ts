@@ -1,5 +1,4 @@
-import type { StoreWhereInput } from '../generated/prisma/models.js';
-import { prisma } from '../lib/prisma.js';
+import { db } from '../lib/db.js';
 import type { StoreCreate, StoresQuery, StoreUpdate } from '../schemas/stores.js';
 
 export const getAllStores = async (organizationId: string, query: StoresQuery) => {

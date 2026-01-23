@@ -1,6 +1,7 @@
-import { OpenAPIHono } from '@hono/zod-openapi';
 import { Scalar } from '@scalar/hono-api-reference';
+import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { openAPIRouteHandler } from 'hono-openapi';
 import { auth } from './lib/auth.js';
 import { sessionMiddleware } from './middlewares/auth.js';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler.js';
@@ -8,7 +9,7 @@ import { logger } from './middlewares/logger.js';
 import { extendContextResponse } from './middlewares/response.js';
 import storesRoutes from './routes/dashboard/stores/router.js';
 
-const app = new OpenAPIHono();
+const app = new Hono();
 
 app.use(
   '*',
@@ -43,20 +44,25 @@ app.onError(errorHandler);
 // 404 Not Found handler
 app.notFound(notFoundHandler);
 
-app.doc('/docs/json', {
-  openapi: '3.0.3',
-  info: {
-    title: 'Cartova API',
-    version: '1.0.0',
-    description: 'API documentation for Cartova App',
-  },
-  servers: [
-    {
-      url: 'http://localhost:3000',
-      description: 'Development server',
+app.get(
+  '/docs/json',
+  openAPIRouteHandler(app, {
+    documentation: {
+      openapi: '3.0.3',
+      info: {
+        title: 'Cartova API',
+        version: '1.0.0',
+        description: 'API documentation for Cartova App',
+      },
+      servers: [
+        {
+          url: 'http://localhost:3000',
+          description: 'Development server',
+        },
+      ],
     },
-  ],
-});
+  }),
+);
 
 app.get(
   '/docs',
