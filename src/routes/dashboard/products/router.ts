@@ -1,15 +1,7 @@
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import { validator } from 'hono-openapi';
 import { validateImage } from '../../../lib/filemanager.js';
 import { requiresStoreAccess } from '../../../middlewares/auth.js';
-import {
-  ProductCreateSchema,
-  ProductIdParamsSchema,
-  ProductQuerySchema,
-  ProductStoreIdSchema,
-  ProductUpdateSchema,
-} from '../../../schemas/products.js';
 import {
   createProduct,
   deleteProduct,
@@ -30,16 +22,16 @@ const router = new Hono();
 router.use(requiresStoreAccess);
 
 // TODO: implement response schema for pagination
-router.get('/', getAllProductsRoute, async (c) => {
+router.get('/', ...getAllProductsRoute, async (c) => {
   const { storeId } = c.req.valid('param');
   const products = await getAllProducts(storeId, c.req.valid('query'));
   return c.json(products);
 });
 
-router.get('/:id', getProductByIdRoute, validator('param', ProductIdParamsSchema), async (c) => {
-  const { storeId, id } = c.req.valid('param');
+router.get('/:productId', ...getProductByIdRoute, async (c) => {
+  const { storeId, productId } = c.req.valid('param');
 
-  const product = await getProductById(storeId, id);
+  const product = await getProductById(storeId, productId);
   if (!product) {
     throw new HTTPException(404, { message: 'Product not found' });
   }
@@ -47,53 +39,41 @@ router.get('/:id', getProductByIdRoute, validator('param', ProductIdParamsSchema
   return c.json(product);
 });
 
-router.post(
-  '/',
-  createProductRoute,
-  validator('param', ProductStoreIdSchema),
-  validator('form', ProductCreateSchema),
-  async (c) => {
-    const { storeId } = c.req.valid('param');
-    const body = c.req.valid('form');
+router.post('/', ...createProductRoute, async (c) => {
+  const { storeId } = c.req.valid('param');
+  const body = c.req.valid('form');
 
-    if (body.addedImages && !Array.isArray(body.addedImages)) {
-      body.addedImages = [body.addedImages];
-    }
+  if (body.images && !Array.isArray(body.images)) {
+    body.images = [body.images];
+  }
 
-    if (Array.isArray(body.addedImages)) {
-      await Promise.all(body.addedImages.map(async (image) => await validateImage(image)));
-    }
+  if (Array.isArray(body.images)) {
+    await Promise.all(body.images.map(async (image) => await validateImage(image)));
+  }
 
-    const newProduct = await createProduct(body, c.user!.id, storeId);
-    return c.json(newProduct, 201);
-  },
-);
+  const newProduct = await createProduct(body, c.user!.id, storeId);
+  return c.json(newProduct, 201);
+});
 
-router.put(
-  '/:id',
-  updateProductRoute,
-  validator('param', ProductIdParamsSchema),
-  validator('form', ProductUpdateSchema),
-  async (c) => {
-    const { storeId, id } = c.req.valid('param');
-    const body = c.req.valid('form');
+router.put('/:productId', ...updateProductRoute, async (c) => {
+  const { storeId, productId } = c.req.valid('param');
+  const body = c.req.valid('form');
 
-    if (body.addedImages && !Array.isArray(body.addedImages)) {
-      body.addedImages = [body.addedImages];
-    }
+  if (body.imagesToAdd && !Array.isArray(body.imagesToAdd)) {
+    body.imagesToAdd = [body.imagesToAdd];
+  }
 
-    if (Array.isArray(body.addedImages)) {
-      await Promise.all(body.addedImages.map(async (image) => await validateImage(image)));
-    }
+  if (Array.isArray(body.imagesToAdd)) {
+    await Promise.all(body.imagesToAdd.map(async (image) => await validateImage(image)));
+  }
 
-    const updatedProduct = await updateProduct(storeId, id, body);
-    return c.json(updatedProduct, 201);
-  },
-);
+  const updatedProduct = await updateProduct(storeId, productId, body);
+  return c.json(updatedProduct, 201);
+});
 
-router.delete('/:id', deleteProductRoute, validator('param', ProductIdParamsSchema), async (c) => {
-  const { storeId, id } = c.req.valid('param');
-  const deletedProduct = await deleteProduct(storeId, id);
+router.delete('/:productId', ...deleteProductRoute, async (c) => {
+  const { storeId, productId } = c.req.valid('param');
+  const deletedProduct = await deleteProduct(storeId, productId);
   return c.json(deletedProduct);
 });
 

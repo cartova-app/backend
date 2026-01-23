@@ -22,48 +22,43 @@ const router = new Hono();
 
 router.use(requiresSignedInUser, requiresActiveOrganization);
 
-router.get(
-  '/',
-  getOrganizationStoresRoute,
+router.get('/', ...getOrganizationStoresRoute, async (c) => {
+  const stores = await getAllStores(c.organizationId!, c.req.valid('query'));
+  return c.json(stores);
+});
 
-  async (c) => {
-    const stores = await getAllStores(c.organizationId!, c.req.valid('query'));
-    return c.json(stores);
-  },
-);
-
-router.get('/:id', getStoreByIdRoute, async (c) => {
-  const { id } = c.req.valid('param');
-  const store = await getStoreById(id, c.organizationId!);
+router.get('/:storeId', ...getStoreByIdRoute, async (c) => {
+  const { storeId } = c.req.valid('param');
+  const store = await getStoreById(storeId, c.organizationId!);
   if (!store) throw new HTTPException(404, { message: 'Store not found' });
   return c.json(store);
 });
 
-router.post('/', createStoreRoute, async (c) => {
-  const { domain } = c.req.valid('json');
+router.post('/', ...createStoreRoute, async (c) => {
+  const { domain } = c.req.valid('form');
 
   if (domain) {
     const existingStore = await getStoreByDomain(domain, c.organizationId!);
     if (existingStore) throw new HTTPException(400, { message: 'Store with this domain already exists' });
   }
 
-  const store = await createStore(c.req.valid('json'), c.organizationId!);
+  const store = await createStore(c.req.valid('form'), c.organizationId!);
   return c.json(store, 201);
 });
 
-router.put('/:id', updateStoreRoute, async (c) => {
-  const { id } = c.req.valid('param');
-  const store = await getStoreById(id, c.organizationId!);
+router.put('/:storeId', ...updateStoreRoute, async (c) => {
+  const { storeId } = c.req.valid('param');
+  const store = await getStoreById(storeId, c.organizationId!);
   if (!store) throw new HTTPException(404, { message: 'Store not found' });
-  const updatedStore = await updateStore(id, c.req.valid('json'), c.organizationId!);
+  const updatedStore = await updateStore(storeId, c.req.valid('form'), c.organizationId!);
   return c.json(updatedStore);
 });
 
-router.delete('/:id', deleteStoreRoute, async (c) => {
-  const { id } = c.req.valid('param');
-  const store = await getStoreById(id, c.organizationId!);
+router.delete('/:storeId', ...deleteStoreRoute, async (c) => {
+  const { storeId } = c.req.valid('param');
+  const store = await getStoreById(storeId, c.organizationId!);
   if (!store) throw new HTTPException(404, { message: 'Store not found' });
-  const deletedStore = await deleteStore(id, c.organizationId!);
+  const deletedStore = await deleteStore(storeId, c.organizationId!);
   return c.json(deletedStore);
 });
 

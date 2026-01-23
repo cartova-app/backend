@@ -1,86 +1,100 @@
-import { createSelectSchema } from 'drizzle-zod';
 import { describeRoute, resolver, validator } from 'hono-openapi';
+import {
+  ProductCreateSchema,
+  ProductIdParamsSchema,
+  ProductQuerySchema,
+  ProductSchema,
+  ProductsArraySchema,
+  ProductUpdateSchema,
+} from '../../../schemas/products.js';
+import { StoreIdParamsSchema } from '../../../schemas/stores.js';
 
 export const getAllProductsRoute = [
   describeRoute({
     tags: ['Products'],
-    summary: 'Get all products',
-    description: 'Retrieve the complete list of products available in the dashboard.',
+    summary: 'Get all store products',
+    description: 'Retrieve the complete list of products available in the store.',
     responses: {
       200: {
-        description: 'List of all products',
+        description: 'List of all store products',
         content: {
-          'application/json': {
-            schema: resolver(),
-          },
+          'application/json': { schema: resolver(ProductsArraySchema) },
         },
       },
     },
   }),
   validator('query', ProductQuerySchema),
-  validator('param', ProductStoreIdSchema),
-];
+  validator('param', StoreIdParamsSchema),
+] as const;
 
-export const getProductByIdRoute = describeRoute({
-  tags: ['Products'],
-  summary: 'Get product by ID',
-  description: 'Retrieve details of a specific product using its UUID.',
-  responses: {
-    200: {
-      description: 'Single product details',
-      content: {
-        'application/json': {
-          schema: resolver(ProductSchema),
+export const getProductByIdRoute = [
+  describeRoute({
+    tags: ['Products'],
+    summary: 'Get product by ID',
+    description: 'Retrieve details of a specific product using its id.',
+    responses: {
+      200: {
+        description: 'Single product details',
+        content: {
+          'application/json': { schema: resolver(ProductSchema) },
         },
       },
     },
-  },
-});
+  }),
+  validator('param', ProductIdParamsSchema),
+] as const;
 
-export const createProductRoute = describeRoute({
-  tags: ['Products'],
-  summary: 'Create new product',
-  description: 'Add a new product to the dashboard with required details.',
-  responses: {
-    201: {
-      description: 'New product created successfully',
-      content: {
-        'application/json': {
-          schema: resolver(ProductSchema),
+export const createProductRoute = [
+  describeRoute({
+    tags: ['Products'],
+    summary: 'Create new product',
+    description: 'Add a new product to the store with required details.',
+    responses: {
+      201: {
+        description: 'New product created successfully',
+        content: {
+          'application/json': {
+            schema: resolver(ProductSchema),
+          },
         },
       },
     },
-  },
-});
+  }),
+  validator('form', ProductCreateSchema),
+  validator('param', StoreIdParamsSchema),
+] as const;
 
-export const updateProductRoute = describeRoute({
-  tags: ['Products'],
-  summary: 'Update product',
-  description: 'Update details of a specific product using its UUID.',
-  responses: {
-    201: {
-      description: 'Product updated successfully',
-      content: {
-        'application/json': {
-          schema: resolver(ProductSchema),
+export const updateProductRoute = [
+  describeRoute({
+    tags: ['Products'],
+    summary: 'Update product',
+    description: 'Update details of a specific product using its id.',
+    responses: {
+      201: {
+        description: 'Product updated successfully',
+        content: {
+          'application/json': { schema: resolver(ProductSchema) },
         },
       },
     },
-  },
-});
+  }),
+  validator('param', ProductIdParamsSchema),
+  validator('form', ProductUpdateSchema),
+] as const;
 
-export const deleteProductRoute = describeRoute({
-  tags: ['Products'],
-  summary: 'Delete product',
-  description: 'Delete a specific product using its UUID.',
-  responses: {
-    200: {
-      description: 'Product deleted successfully',
-      content: {
-        'application/json': {
-          schema: resolver(ProductSchema),
+export const deleteProductRoute = [
+  describeRoute({
+    tags: ['Products'],
+    summary: 'Delete product',
+    description: 'Delete a specific product using its id.',
+    responses: {
+      200: {
+        description: 'Product deleted successfully',
+        content: {
+          'application/json': { schema: resolver(ProductSchema) },
         },
       },
     },
-  },
-});
+  }),
+  validator('param', ProductIdParamsSchema),
+] as const;
