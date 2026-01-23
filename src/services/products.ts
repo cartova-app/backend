@@ -1,104 +1,85 @@
+import { and, eq, getTableColumns } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
+import { db } from '../lib/db.js';
 import { saveImageToStorage } from '../lib/filemanager.js';
+import { products, users } from '../models/index.js';
 import type { ProductCreate, ProductQuery, ProductUpdate } from '../schemas/products.js';
+import { CollectionQuery } from '../utils/collections.js';
 
-export const getAllProducts = async (storeId: string, query: ProductQuery) => {
-  const { q, page = 1, limit = 10, categories, full, sort = 'asc', sortBy } = query;
-  const where: ProductWhereInput = { storeId };
+// TODO: add categories to the ressponse
+export const getAllProducts = async (storeId: string, queryObject: ProductQuery) => {
+  const { q, page = 1, limit = 10, categories = [], sort = 'asc', sortBy = 'createdAt' } = queryObject;
 
-  if (q) {
-    where.OR = [{ name: { contains: q, mode: 'insensitive' } }, { description: { contains: q, mode: 'insensitive' } }];
-  }
+  const query = new CollectionQuery(
+    db
+      .select({
+        ...getTableColumns(products),
+        creator: getTableColumns(users),
+      })
+      .from(products)
+      .$dynamic()
+      .leftJoin(users, eq(products.creatorId, users.id)),
+  );
 
-  if (categories) where.categories = { some: { id: { in: categories } } };
-  const skip = (Number(page) - 1) * Number(limit);
-  const take = Number(limit);
-
-  const orderBy = sortBy ? { [sortBy]: sort } : undefined;
-
-  const [products, total] = await Promise.all([
-    prisma.product.findMany({
-      where,
-      skip,
-      take,
-      orderBy,
-      include: { store: full, creator: full, categories: true },
-    }),
-    prisma.product.count({ where }),
-  ]);
-
-  // TODO: refactor pagination response
-  return {
-    products,
-    page,
-    total,
-    lastPage: Math.ceil(total / Number(limit)),
-  };
+  return query
+    .filter(products.storeId, storeId)
+    .search([products.name, products.description], q)
+    .order(products[sortBy], sort)
+    .filterIn(products.creatorId, categories)
+    .getPaginatedResult({ page, limit });
 };
 
 export const getProductById = async (storeId: string, id: string) => {
-  return prisma.product.findUnique({
-    where: { storeId, id },
-    include: { store: true, creator: true, categories: true },
+  return db.query.products.findFirst({
+    where: and(eq(products.storeId, storeId), eq(products.id, id)),
   });
 };
 
-export const createProduct = async (productData: ProductCreate, userId: string, storeId: string) => {
-  const images = Array.isArray(productData.addedImages)
-    ? await Promise.all(productData.addedImages?.map((image) => saveImageToStorage(image)) ?? [])
+export const createProduct = async (productData: ProductCreate, creatorId: string, storeId: string) => {
+  const images = Array.isArray(productData.images)
+    ? await Promise.all(productData.images?.map((image) => saveImageToStorage(image)) ?? [])
     : [];
 
-  const data: ProductCreateArgs['data'] = {
-    name: productData.name,
-    description: productData.description,
-    price: productData.price,
-    quantity: productData.quantity,
-    images,
-    storeId,
-    creatorId: userId,
-    categories: {
-      connect: productData.inputCategories?.map((category) => ({ id: category })) ?? [],
-    },
-  };
+  const [product] = await db
+    .insert(products)
+    .values({ ...productData, storeId, creatorId, images })
+    .returning();
 
-  return prisma.product.create({
-    data,
-    include: { store: true, creator: true, categories: true },
-  });
+  return product;
 };
 
 export const updateProduct = async (storeId: string, id: string, updateData: ProductUpdate) => {
-  const product = await prisma.product.findUnique({ where: { storeId, id } });
+  const product = await getProductById(storeId, id);
 
   if (!product) throw new HTTPException(404, { message: 'Product not found' });
-  if (product.storeId !== storeId) throw new HTTPException(404, { message: 'Product not found' });
 
-  if (updateData.removedImages) {
-    product.images = product.images?.filter((image) => !updateData.removedImages?.includes(image)) ?? [];
+  let images = product.images;
+
+  if (updateData.imagesToRemove && Array.isArray(updateData.imagesToRemove)) {
+    images = images?.filter((image) => !updateData.imagesToRemove?.includes(image)) ?? [];
   }
 
-  if (updateData.addedImages && Array.isArray(updateData.addedImages)) {
-    const images = await Promise.all(updateData.addedImages.map((image) => saveImageToStorage(image)));
-    product.images = [...(product.images ?? []), ...images];
+  if (updateData.imagesToAdd && Array.isArray(updateData.imagesToAdd)) {
+    const newImages = await Promise.all(updateData.imagesToAdd.map((image) => saveImageToStorage(image)));
+    images = [...images, ...newImages];
   }
 
-  const data: ProductUpdateArgs['data'] = {
-    name: updateData.name,
-    description: updateData.description,
-    price: updateData.price,
-    quantity: updateData.quantity,
-    images: product.images,
-    categories: {
-      set: updateData.inputCategories?.map((category) => ({ id: category })) ?? [],
-    },
-  };
+  const [updatedProduct] = await db
+    .update(products)
+    .set({ ...updateData, images })
+    .where(and(eq(products.storeId, storeId), eq(products.id, id)))
+    .returning();
 
-  return prisma.product.update({ where: { id }, data });
+  return updatedProduct;
 };
 
 export const deleteProduct = async (storeId: string, id: string) => {
-  const product = await prisma.product.findUnique({ where: { storeId, id } });
+  const product = getProductById(storeId, id);
   if (!product) throw new HTTPException(404, { message: 'Product not found' });
-  if (product.storeId !== storeId) throw new HTTPException(403, { message: 'Product not found' });
-  return prisma.product.delete({ where: { id } });
+  const [deletedProduct] = await db
+    .delete(products)
+    .where(and(eq(products.storeId, storeId), eq(products.id, id)))
+    .returning();
+
+  return deletedProduct;
 };

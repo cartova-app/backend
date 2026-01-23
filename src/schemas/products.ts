@@ -2,6 +2,7 @@ import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { products } from '../models/products.js';
 import { FileSchema } from '../utils/files.js';
+import { paginationQuerySchema } from './pagination.js';
 import { StoreIdParamsSchema } from './stores.js';
 
 export const ProductSchema = createSelectSchema(products, {
@@ -26,15 +27,14 @@ export const ProductUpdateSchema = ProductCreateSchema.partial().extend({
 
 export const ProductIdParamsSchema = StoreIdParamsSchema.extend({ productId: z.uuid() });
 
-export const ProductQuerySchema = z.object({
-  q: z.string().optional(),
-  page: z.string().min(1).default('1').optional(),
-  limit: z.string().min(1).max(100).default('10').optional(),
-  categories: z.array(z.string()).optional(),
-  full: z.boolean().optional().default(true), // include store, creator
-  sort: z.enum(['asc', 'desc']).optional(),
-  sortBy: z.enum(['name', 'price', 'createdAt', 'updatedAt']).optional(),
-});
+export const ProductQuerySchema = z
+  .object({
+    q: z.string().optional(),
+    categories: z.array(z.string()).optional(),
+    sort: z.enum(['asc', 'desc']).optional(),
+    sortBy: z.enum(['name', 'price', 'createdAt', 'updatedAt']).optional(),
+  })
+  .and(paginationQuerySchema);
 
 export const ProductsArraySchema = z.array(ProductSchema);
 

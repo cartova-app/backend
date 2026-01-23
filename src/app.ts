@@ -6,7 +6,6 @@ import { auth } from './lib/auth.js';
 import { sessionMiddleware } from './middlewares/auth.js';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler.js';
 import { logger } from './middlewares/logger.js';
-import { extendContextResponse } from './middlewares/response.js';
 import storesRoutes from './routes/dashboard/stores/router.js';
 
 const app = new Hono();
@@ -35,8 +34,6 @@ app.use(
 
 // Global middleware: Request logging
 app.use('*', logger);
-
-app.use('*', extendContextResponse);
 
 // Global error handler hook
 app.onError(errorHandler);
@@ -77,7 +74,7 @@ app.get(
 );
 
 app.get('/', (c) => {
-  return c.jsonWithMeta({
+  return c.json({
     message: 'Cartova API',
     version: '1.0.0',
     status: 'running',
@@ -87,7 +84,7 @@ app.get('/', (c) => {
 });
 
 app.get('/health', (c) => {
-  return c.jsonWithMeta({
+  return c.json({
     status: 'healthy',
   });
 });

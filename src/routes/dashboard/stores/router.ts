@@ -50,7 +50,7 @@ router.put('/:storeId', ...updateStoreRoute, async (c) => {
   const { storeId } = c.req.valid('param');
   const store = await getStoreById(storeId, c.organizationId!);
   if (!store) throw new HTTPException(404, { message: 'Store not found' });
-  const updatedStore = await updateStore(storeId, c.req.valid('form'), c.organizationId!);
+  const updatedStore = await updateStore(storeId, c.organizationId!, c.req.valid('form'));
   return c.json(updatedStore);
 });
 
