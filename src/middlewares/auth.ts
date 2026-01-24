@@ -3,6 +3,7 @@ import type { Member, Organization } from 'better-auth/plugins';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
 import { auth } from '../lib/auth.js';
+import { StoreIdParamsSchema } from '../schemas/stores.js';
 import { getStoreById } from '../services/stores.js';
 
 type Role = 'owner' | 'admin' | 'member';
@@ -45,7 +46,7 @@ export const requiresActiveOrganization = createMiddleware(async (c, next) => {
 });
 
 export const requiresStoreAccess = createMiddleware(async (c, next) => {
-  const storeId = c.req.param('storeId');
+  const { storeId } = StoreIdParamsSchema.parse(c.req.param());
 
   if (!storeId) {
     throw new HTTPException(400, { message: 'storeId parameter is required' });
@@ -55,7 +56,7 @@ export const requiresStoreAccess = createMiddleware(async (c, next) => {
     throw new HTTPException(403, { message: 'Organization context is required' });
   }
 
-  const store = await getStoreById(storeId, c.organizationId);
+  const store = await getStoreById(c.organizationId, storeId);
 
   if (!store) {
     throw new HTTPException(404, { message: 'Store not found' });

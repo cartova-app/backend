@@ -131,7 +131,7 @@ describe('Dashboard Products API', () => {
       });
 
       // The route might return 400 for invalid UUID format or 404
-      expect([400, 404]).toContain(response.status);
+      expect([400, 404, 422]).toContain(response.status);
     });
 
     it('should filter products by search query parameter', async () => {

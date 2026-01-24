@@ -1,6 +1,8 @@
 import { HTTPException } from 'hono/http-exception';
 import { ZodError } from 'zod';
 
+// TODO: handle other types of errors
+// TODO: fix validation error response
 export function fromError(err: Error): HTTPException {
   if (err instanceof HTTPException) return err;
 

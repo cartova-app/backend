@@ -29,9 +29,9 @@ export const getAllProducts = async (storeId: string, queryObject: ProductQuery)
     .getPaginatedResult({ page, limit });
 };
 
-export const getProductById = async (storeId: string, id: string) => {
+export const getProductById = async (storeId: string, productId: string) => {
   return db.query.products.findFirst({
-    where: and(eq(products.storeId, storeId), eq(products.id, id)),
+    where: and(eq(products.storeId, storeId), eq(products.id, productId)),
   });
 };
 
@@ -48,8 +48,8 @@ export const createProduct = async (productData: ProductCreate, creatorId: strin
   return product;
 };
 
-export const updateProduct = async (storeId: string, id: string, updateData: ProductUpdate) => {
-  const product = await getProductById(storeId, id);
+export const updateProduct = async (storeId: string, productId: string, updateData: ProductUpdate) => {
+  const product = await getProductById(storeId, productId);
 
   if (!product) throw new HTTPException(404, { message: 'Product not found' });
 
@@ -67,18 +67,18 @@ export const updateProduct = async (storeId: string, id: string, updateData: Pro
   const [updatedProduct] = await db
     .update(products)
     .set({ ...updateData, images })
-    .where(and(eq(products.storeId, storeId), eq(products.id, id)))
+    .where(and(eq(products.storeId, storeId), eq(products.id, productId)))
     .returning();
 
   return updatedProduct;
 };
 
-export const deleteProduct = async (storeId: string, id: string) => {
-  const product = getProductById(storeId, id);
+export const deleteProduct = async (storeId: string, productId: string) => {
+  const product = await getProductById(storeId, productId);
   if (!product) throw new HTTPException(404, { message: 'Product not found' });
   const [deletedProduct] = await db
     .delete(products)
-    .where(and(eq(products.storeId, storeId), eq(products.id, id)))
+    .where(and(eq(products.storeId, storeId), eq(products.id, productId)))
     .returning();
 
   return deletedProduct;
