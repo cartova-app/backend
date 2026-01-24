@@ -1,4 +1,5 @@
 import { describeRoute, resolver, validator } from 'hono-openapi';
+import { requiresRoles } from '../../../middlewares/auth.js';
 import { paginatedResultSchema } from '../../../schemas/pagination.js';
 import {
   StoreCreateSchema,
@@ -56,7 +57,8 @@ export const createStoreRoute = [
       },
     },
   }),
-  validator('form', StoreCreateSchema),
+  requiresRoles(['admin', 'owner']),
+  validator('json', StoreCreateSchema),
 ] as const;
 
 export const updateStoreRoute = [
@@ -73,8 +75,9 @@ export const updateStoreRoute = [
       },
     },
   }),
+  requiresRoles(['admin', 'owner']),
   validator('param', StoreIdParamsSchema),
-  validator('form', StoreUpdateSchema),
+  validator('json', StoreUpdateSchema),
 ] as const;
 
 export const deleteStoreRoute = [
@@ -91,5 +94,6 @@ export const deleteStoreRoute = [
       },
     },
   }),
+  requiresRoles(['admin', 'owner']),
   validator('param', StoreIdParamsSchema),
 ] as const;

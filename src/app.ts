@@ -94,6 +94,6 @@ app.on(['POST', 'GET'], '/api/auth/*', (c) => auth.handler(c.req.raw));
 
 app.use('*', sessionMiddleware);
 
-app.route('/', storesRoutes);
+app.route('/api/dashboard/stores', storesRoutes);
 
 export default app;

@@ -17,9 +17,9 @@ export const getAllStores = async (organizationId: string, queryObject: StoresQu
     .getPaginatedResult({ page, limit });
 };
 
-export const getStoreById = async (organizationId: string, id: string) => {
+export const getStoreById = async (organizationId: string, storeId: string) => {
   return db.query.stores.findFirst({
-    where: and(eq(stores.organizationId, organizationId), eq(stores.id, id)),
+    where: and(eq(stores.organizationId, organizationId), eq(stores.id, storeId)),
   });
 };
 
@@ -38,27 +38,27 @@ export const createStore = async (storeData: StoreCreate, organizationId: string
   return store;
 };
 
-export const updateStore = async (organizationId: string, id: string, updateData: StoreUpdate) => {
-  const store = await getStoreById(organizationId, id);
+export const updateStore = async (organizationId: string, storeId: string, updateData: StoreUpdate) => {
+  const store = await getStoreById(organizationId, storeId);
 
   if (!store) throw new HTTPException(404, { message: 'Store not found' });
 
   const [updatedStore] = await db
     .update(stores)
     .set(updateData)
-    .where(and(eq(stores.organizationId, organizationId), eq(stores.id, id)))
+    .where(and(eq(stores.organizationId, organizationId), eq(stores.id, storeId)))
     .returning();
 
   return updatedStore;
 };
 
-export const deleteStore = async (organizationId: string, id: string) => {
-  const store = await getStoreById(organizationId, id);
+export const deleteStore = async (organizationId: string, storeId: string) => {
+  const store = await getStoreById(organizationId, storeId);
   if (!store) throw new HTTPException(404, { message: 'Store not found' });
 
   const [deletedStore] = await db
     .delete(stores)
-    .where(and(eq(stores.organizationId, organizationId), eq(stores.id, id)))
+    .where(and(eq(stores.organizationId, organizationId), eq(stores.id, storeId)))
     .returning();
 
   return deletedStore;

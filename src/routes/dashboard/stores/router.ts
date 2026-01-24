@@ -29,36 +29,36 @@ router.get('/', ...getOrganizationStoresRoute, async (c) => {
 
 router.get('/:storeId', ...getStoreByIdRoute, async (c) => {
   const { storeId } = c.req.valid('param');
-  const store = await getStoreById(storeId, c.organizationId!);
+  const store = await getStoreById(c.organizationId!, storeId);
   if (!store) throw new HTTPException(404, { message: 'Store not found' });
   return c.json(store);
 });
 
 router.post('/', ...createStoreRoute, async (c) => {
-  const { domain } = c.req.valid('form');
+  const { domain } = c.req.valid('json');
 
   if (domain) {
-    const existingStore = await getStoreByDomain(domain, c.organizationId!);
+    const existingStore = await getStoreByDomain(c.organizationId!, domain);
     if (existingStore) throw new HTTPException(400, { message: 'Store with this domain already exists' });
   }
 
-  const store = await createStore(c.req.valid('form'), c.organizationId!);
+  const store = await createStore(c.req.valid('json'), c.organizationId!);
   return c.json(store, 201);
 });
 
 router.put('/:storeId', ...updateStoreRoute, async (c) => {
   const { storeId } = c.req.valid('param');
-  const store = await getStoreById(storeId, c.organizationId!);
+  const store = await getStoreById(c.organizationId!, storeId);
   if (!store) throw new HTTPException(404, { message: 'Store not found' });
-  const updatedStore = await updateStore(storeId, c.organizationId!, c.req.valid('form'));
+  const updatedStore = await updateStore(c.organizationId!, storeId, c.req.valid('json'));
   return c.json(updatedStore);
 });
 
 router.delete('/:storeId', ...deleteStoreRoute, async (c) => {
   const { storeId } = c.req.valid('param');
-  const store = await getStoreById(storeId, c.organizationId!);
+  const store = await getStoreById(c.organizationId!, storeId);
   if (!store) throw new HTTPException(404, { message: 'Store not found' });
-  const deletedStore = await deleteStore(storeId, c.organizationId!);
+  const deletedStore = await deleteStore(c.organizationId!, storeId);
   return c.json(deletedStore);
 });
 

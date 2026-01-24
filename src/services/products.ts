@@ -6,7 +6,7 @@ import { products, users } from '../models/index.js';
 import type { ProductCreate, ProductQuery, ProductUpdate } from '../schemas/products.js';
 import { CollectionQuery } from '../utils/collections.js';
 
-// TODO: add categories to the ressponse
+// TODO: add categories to the response
 export const getAllProducts = async (storeId: string, queryObject: ProductQuery) => {
   const { q, page = 1, limit = 10, categories = [], sort = 'asc', sortBy = 'createdAt' } = queryObject;
 

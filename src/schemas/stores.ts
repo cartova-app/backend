@@ -9,11 +9,14 @@ export const StoreSchema = createSelectSchema(stores, {
   updatedAt: z.iso.datetime(),
 });
 
-export const StoreCreateSchema = StoreSchema.omit({
-  id: true,
-  organizationId: true,
-  createdAt: true,
-  updatedAt: true,
+export const StoreCreateSchema = z.object({
+  name: z.string().min(1),
+  domain: z.string().min(1).optional(),
+  description: z.string().optional(),
+  theme: z.string().default('basic'),
+  type: z.string().default('ecommerce'),
+  defaultCurrency: CurrencyCodeSchema.default('EGP'),
+  allowedCurrencies: z.array(CurrencyCodeSchema).default(['EGP']),
 });
 
 export const StoreUpdateSchema = StoreCreateSchema.partial().extend({
