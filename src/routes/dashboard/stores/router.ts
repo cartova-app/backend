@@ -39,7 +39,7 @@ router.post('/', ...createStoreRoute, async (c) => {
 
   if (domain) {
     const existingStore = await getStoreByDomain(c.organizationId!, domain);
-    if (existingStore) throw new HTTPException(400, { message: 'Store with this domain already exists' });
+    if (existingStore) throw new HTTPException(409, { message: 'Store with this domain already exists' });
   }
 
   const store = await createStore(c.req.valid('json'), c.organizationId!);

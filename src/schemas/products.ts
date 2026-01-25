@@ -33,7 +33,7 @@ export const ProductQuerySchema = z
     sort: z.enum(['asc', 'desc']).optional(),
     sortBy: z.enum(['name', 'price', 'createdAt', 'updatedAt']).optional(),
   })
-  .and(paginationQuerySchema);
+  .extend(paginationQuerySchema.shape);
 
 export type Product = z.infer<typeof ProductSchema>;
 export type ProductCreate = z.infer<typeof ProductCreateSchema>;

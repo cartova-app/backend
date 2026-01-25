@@ -120,7 +120,7 @@ describe('Dashboard Stores API', () => {
       expect(response.status).toBe(404);
     });
 
-    it('should return 400 Bad Request for invalid store ID format', async () => {
+    it('should return 422 Unprocessable Entity for invalid store ID format', async () => {
       const testUser = await createTestUser('password123', 'Test User 6', 'admin');
 
       const response = await app.request('/api/dashboard/stores/invalid-id', {
@@ -128,8 +128,8 @@ describe('Dashboard Stores API', () => {
         headers: createAuthHeader(testUser.session.token),
       });
 
-      // The route might return 400 for invalid UUID format or 404
-      expect([400, 404]).toContain(response.status);
+      // The route might return 422 for invalid UUID format or 404
+      expect([422, 404]).toContain(response.status);
     });
   });
 
@@ -224,7 +224,7 @@ describe('Dashboard Stores API', () => {
       expect(response.status).toBe(401);
     });
 
-    it('should return 400 Bad Request when required fields are missing', async () => {
+    it('should return 422 Bad Request when required fields are missing', async () => {
       const testUser = await createTestUser('password123', 'Test User 10', 'admin');
 
       const invalidData = {
@@ -240,10 +240,10 @@ describe('Dashboard Stores API', () => {
         body: JSON.stringify(invalidData),
       });
 
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(422);
     });
 
-    it('should return 400 Bad Request when domain is not unique', async () => {
+    it('should return 409 Conflict when domain is not unique', async () => {
       const testUser = await createTestUser('password123', 'Test User 11', 'admin');
 
       // Create first store
@@ -268,7 +268,7 @@ describe('Dashboard Stores API', () => {
         body: JSON.stringify(storeData),
       });
 
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(409);
     });
   });
 

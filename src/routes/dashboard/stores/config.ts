@@ -1,5 +1,6 @@
-import { describeRoute, resolver, validator } from 'hono-openapi';
+import { describeRoute, resolver } from 'hono-openapi';
 import { requiresRoles } from '../../../middlewares/auth.js';
+import { validate } from '../../../middlewares/validate.js';
 import { paginatedResultSchema } from '../../../schemas/pagination.js';
 import {
   StoreCreateSchema,
@@ -23,7 +24,7 @@ export const getOrganizationStoresRoute = [
       },
     },
   }),
-  validator('query', StoresQuerySchema),
+  validate('query', StoresQuerySchema),
 ] as const;
 
 export const getStoreByIdRoute = [
@@ -40,7 +41,7 @@ export const getStoreByIdRoute = [
       },
     },
   }),
-  validator('param', StoreIdParamsSchema),
+  validate('param', StoreIdParamsSchema),
 ] as const;
 
 export const createStoreRoute = [
@@ -58,7 +59,7 @@ export const createStoreRoute = [
     },
   }),
   requiresRoles(['admin', 'owner']),
-  validator('json', StoreCreateSchema),
+  validate('json', StoreCreateSchema),
 ] as const;
 
 export const updateStoreRoute = [
@@ -76,8 +77,8 @@ export const updateStoreRoute = [
     },
   }),
   requiresRoles(['admin', 'owner']),
-  validator('param', StoreIdParamsSchema),
-  validator('json', StoreUpdateSchema),
+  validate('param', StoreIdParamsSchema),
+  validate('json', StoreUpdateSchema),
 ] as const;
 
 export const deleteStoreRoute = [
@@ -95,5 +96,5 @@ export const deleteStoreRoute = [
     },
   }),
   requiresRoles(['admin', 'owner']),
-  validator('param', StoreIdParamsSchema),
+  validate('param', StoreIdParamsSchema),
 ] as const;

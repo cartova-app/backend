@@ -336,7 +336,7 @@ describe('Dashboard Products API', () => {
       expect(response.status).toBe(404);
     });
 
-    it('should return 400 Bad Request for invalid product ID format', async () => {
+    it('should return 422 Unprocessable Entity for invalid product ID format', async () => {
       const testUser = await createTestUser('password123', 'Test User 13', 'admin');
 
       const [store] = await db
@@ -353,8 +353,8 @@ describe('Dashboard Products API', () => {
         headers: createAuthHeader(testUser.session.token),
       });
 
-      // The route might return 400 for invalid UUID format or 404
-      expect([400, 404]).toContain(response.status);
+      // The route might return 422 for invalid UUID format or 404
+      expect([422, 404]).toContain(response.status);
     });
 
     it('should return 404 Not Found for product from different store', async () => {
@@ -508,7 +508,7 @@ describe('Dashboard Products API', () => {
       expect(response.status).toBe(401);
     });
 
-    it('should return 400 Bad Request when required fields are missing', async () => {
+    it('should return 422 Unprocessable Entity when required fields are missing', async () => {
       const testUser = await createTestUser('password123', 'Test User 18', 'admin');
 
       const [store] = await db
@@ -531,10 +531,10 @@ describe('Dashboard Products API', () => {
         body: formData,
       });
 
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(422);
     });
 
-    it('should return 400 Bad Request when image format is invalid', async () => {
+    it('should return 422 Unprocessable Entity when image format is invalid', async () => {
       const testUser = await createTestUser('password123', 'Test User 19a', 'admin');
 
       const [store] = await db
@@ -562,10 +562,10 @@ describe('Dashboard Products API', () => {
         body: formData,
       });
 
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(422);
     });
 
-    it('should return 400 Bad Request when image size exceeds 10MB', async () => {
+    it('should return 422 Unprocessable Entity when image size exceeds 10MB', async () => {
       const testUser = await createTestUser('password123', 'Test User 19b', 'admin');
 
       const [store] = await db
@@ -596,7 +596,7 @@ describe('Dashboard Products API', () => {
         body: formData,
       });
 
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(422);
     });
 
     // TODO: Revisit this
@@ -1023,7 +1023,7 @@ describe('Dashboard Products API', () => {
       expect(newImagePaths.length).toBe(2);
     });
 
-    it('should return 400 Bad Request when updating with invalid image format', async () => {
+    it('should return 422 Unprocessable Entity when updating with invalid image format', async () => {
       const testUser = await createTestUser('password123', 'Test User 23d', 'admin');
 
       const [store] = await db
@@ -1059,7 +1059,7 @@ describe('Dashboard Products API', () => {
         body: formData,
       });
 
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(422);
     });
 
     it('should return 401 Unauthorized when not authenticated', async () => {
@@ -1125,7 +1125,7 @@ describe('Dashboard Products API', () => {
       expect(response.status).toBe(404);
     });
 
-    it('should return 400 Bad Request for invalid product ID format', async () => {
+    it('should return 422 Unprocessable Entity for invalid product ID format', async () => {
       const testUser = await createTestUser('password123', 'Test User 26', 'admin');
 
       const [store] = await db
@@ -1148,8 +1148,8 @@ describe('Dashboard Products API', () => {
         body: formData,
       });
 
-      // The route might return 400 for invalid UUID format or 404
-      expect([400, 404]).toContain(response.status);
+      // The route might return 422 for invalid UUID format or 404
+      expect([422, 404]).toContain(response.status);
     });
 
     it('should return 404 Not Found for product from different store', async () => {
@@ -1293,7 +1293,7 @@ describe('Dashboard Products API', () => {
       expect(response.status).toBe(404);
     });
 
-    it('should return 400 Bad Request for invalid product ID format', async () => {
+    it('should return 422 Unprocessable Entity for invalid product ID format', async () => {
       const testUser = await createTestUser('password123', 'Test User 31', 'admin');
 
       const [store] = await db
@@ -1310,8 +1310,8 @@ describe('Dashboard Products API', () => {
         headers: createAuthHeader(testUser.session.token),
       });
 
-      // The route might return 400 for invalid UUID format or 404
-      expect([400, 404]).toContain(response.status);
+      // The route might return 422 for invalid UUID format or 404
+      expect([422, 404]).toContain(response.status);
     });
 
     it('should return 404 Not Found for product from different store', async () => {

@@ -15,7 +15,7 @@ export const saveImageToStorage = async (file: File) => {
 };
 
 export const validateImage = async (file: File) => {
-  if (file.size > 10 * 1024 * 1024) throw new HTTPException(400, { message: 'Image size is too large' });
+  if (file.size > 10 * 1024 * 1024) throw new HTTPException(422, { message: 'Image size is too large' });
   const image = await fileTypeFromBuffer(await file.arrayBuffer());
 
   if (
@@ -26,6 +26,6 @@ export const validateImage = async (file: File) => {
       image?.mime === 'image/webp'
     )
   ) {
-    throw new HTTPException(400, { message: 'Invalid image format' });
+    throw new HTTPException(422, { message: 'Invalid image format' });
   }
 };

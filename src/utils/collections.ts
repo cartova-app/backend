@@ -72,7 +72,6 @@ export class CollectionQuery<Q extends PgSelect> {
   }
 
   async getPaginatedResult({ page, limit }: PaginationQuery) {
-    console.log(this.query.toSQL());
     const offset = (page - 1) * limit;
 
     const total = await db.$count(this.query.where(and(...this.whereClauses)));

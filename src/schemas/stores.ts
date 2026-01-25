@@ -31,7 +31,7 @@ export const StoresQuerySchema = z
     sortBy: z.enum(['name', 'createdAt', 'updatedAt']).optional(),
     q: z.string().optional(),
   })
-  .and(paginationQuerySchema);
+  .extend(paginationQuerySchema.shape);
 
 export type Store = z.infer<typeof StoreSchema>;
 export type StoreCreate = z.infer<typeof StoreCreateSchema>;

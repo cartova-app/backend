@@ -1,4 +1,5 @@
-import { describeRoute, resolver, validator } from 'hono-openapi';
+import { describeRoute, resolver } from 'hono-openapi';
+import { validate } from '../../../middlewares/validate.js';
 import { paginatedResultSchema } from '../../../schemas/pagination.js';
 import {
   ProductCreateSchema,
@@ -23,8 +24,8 @@ export const getAllProductsRoute = [
       },
     },
   }),
-  validator('query', ProductQuerySchema),
-  validator('param', StoreIdParamsSchema),
+  validate('query', ProductQuerySchema),
+  validate('param', StoreIdParamsSchema),
 ] as const;
 
 export const getProductByIdRoute = [
@@ -41,7 +42,7 @@ export const getProductByIdRoute = [
       },
     },
   }),
-  validator('param', ProductIdParamsSchema),
+  validate('param', ProductIdParamsSchema),
 ] as const;
 
 export const createProductRoute = [
@@ -60,8 +61,8 @@ export const createProductRoute = [
       },
     },
   }),
-  validator('form', ProductCreateSchema),
-  validator('param', StoreIdParamsSchema),
+  validate('form', ProductCreateSchema),
+  validate('param', StoreIdParamsSchema),
 ] as const;
 
 export const updateProductRoute = [
@@ -78,8 +79,8 @@ export const updateProductRoute = [
       },
     },
   }),
-  validator('param', ProductIdParamsSchema),
-  validator('form', ProductUpdateSchema),
+  validate('param', ProductIdParamsSchema),
+  validate('form', ProductUpdateSchema),
 ] as const;
 
 export const deleteProductRoute = [
@@ -96,5 +97,5 @@ export const deleteProductRoute = [
       },
     },
   }),
-  validator('param', ProductIdParamsSchema),
+  validate('param', ProductIdParamsSchema),
 ] as const;
