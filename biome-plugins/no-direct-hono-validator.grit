@@ -1,0 +1,6 @@
+`validator($a, $b)` as $call where {
+    register_diagnostic(
+        span = $call,
+        message = "Do not use `validator()` from 'hono-openapi' directly in routes. Use the local `validate` middleware instead."
+    )
+}

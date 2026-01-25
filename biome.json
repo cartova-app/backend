@@ -1,5 +1,12 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.3.1/schema.json",
+  "plugins": ["./biome-plugins/no-hono-http-exception.grit"],
+  "overrides": [
+    {
+      "includes": ["src/routes/**"],
+      "plugins": ["./biome-plugins/no-direct-hono-validator.grit"]
+    }
+  ],
   "vcs": {
     "enabled": true,
     "clientKind": "git",
