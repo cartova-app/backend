@@ -22,7 +22,6 @@ export const ProductCreateSchema = z.object({
 export const ProductUpdateSchema = ProductCreateSchema.partial().extend({
   imagesToRemove: z.array(z.string()).optional(),
   imagesToAdd: z.array(FileSchema).max(10).or(FileSchema).optional(),
-  categories: z.array(z.string()).optional(),
 });
 
 export const ProductIdParamsSchema = StoreIdParamsSchema.extend({ productId: z.uuid() });
