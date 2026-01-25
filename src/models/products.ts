@@ -1,7 +1,7 @@
 import { relations } from 'drizzle-orm';
 import { doublePrecision, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { users } from './auth.js';
-import { categories } from './categories.js';
+import { productCategories } from './product-categories.js';
 import { stores } from './stores.js';
 
 export const products = pgTable('products', {
@@ -24,7 +24,7 @@ export const products = pgTable('products', {
     .references(() => users.id),
 });
 
-export const productsRelations = relations(products, ({ one, many }) => ({
+export const productRelations = relations(products, ({ one, many }) => ({
   store: one(stores, {
     fields: [products.storeId],
     references: [stores.id],
@@ -33,5 +33,5 @@ export const productsRelations = relations(products, ({ one, many }) => ({
     fields: [products.creatorId],
     references: [users.id],
   }),
-  categories: many(categories),
+  productCategories: many(productCategories),
 }));

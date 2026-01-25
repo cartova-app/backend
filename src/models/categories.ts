@@ -1,6 +1,7 @@
 import { relations } from 'drizzle-orm';
 import { boolean, type PgColumn, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import { users } from './auth.js';
+import { productCategories } from './product-categories.js';
 import { stores } from './stores.js';
 
 export const categories = pgTable('categories', {
@@ -33,4 +34,5 @@ export const categoryRelations = relations(categories, ({ one, many }) => ({
     references: [categories.id],
   }),
   subCategories: many(categories),
+  productCategories: many(productCategories),
 }));
