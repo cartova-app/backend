@@ -1,5 +1,5 @@
+import { HttpConflict, HttpNotFound } from '@httpx/exception';
 import { Hono } from 'hono';
-import { HTTPException } from 'hono/http-exception';
 import { requiresActiveOrganization, requiresSignedInUser } from '../../../middlewares/auth.js';
 import {
   createStore,
@@ -30,7 +30,7 @@ router.get('/', ...getOrganizationStoresRoute, async (c) => {
 router.get('/:storeId', ...getStoreByIdRoute, async (c) => {
   const { storeId } = c.req.valid('param');
   const store = await getStoreById(c.organizationId!, storeId);
-  if (!store) throw new HTTPException(404, { message: 'Store not found' });
+  if (!store) throw new HttpNotFound('Store not found');
   return c.json(store);
 });
 
@@ -39,7 +39,7 @@ router.post('/', ...createStoreRoute, async (c) => {
 
   if (domain) {
     const existingStore = await getStoreByDomain(c.organizationId!, domain);
-    if (existingStore) throw new HTTPException(409, { message: 'Store with this domain already exists' });
+    if (existingStore) throw new HttpConflict('Store with this domain already exists');
   }
 
   const store = await createStore(c.req.valid('json'), c.organizationId!);
@@ -49,7 +49,7 @@ router.post('/', ...createStoreRoute, async (c) => {
 router.put('/:storeId', ...updateStoreRoute, async (c) => {
   const { storeId } = c.req.valid('param');
   const store = await getStoreById(c.organizationId!, storeId);
-  if (!store) throw new HTTPException(404, { message: 'Store not found' });
+  if (!store) throw new HttpNotFound('Store not found');
   const updatedStore = await updateStore(c.organizationId!, storeId, c.req.valid('json'));
   return c.json(updatedStore);
 });
@@ -57,7 +57,7 @@ router.put('/:storeId', ...updateStoreRoute, async (c) => {
 router.delete('/:storeId', ...deleteStoreRoute, async (c) => {
   const { storeId } = c.req.valid('param');
   const store = await getStoreById(c.organizationId!, storeId);
-  if (!store) throw new HTTPException(404, { message: 'Store not found' });
+  if (!store) throw new HttpNotFound('Store not found');
   const deletedStore = await deleteStore(c.organizationId!, storeId);
   return c.json(deletedStore);
 });

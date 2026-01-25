@@ -1,5 +1,5 @@
+import { HttpNotFound } from '@httpx/exception';
 import { Hono } from 'hono';
-import { HTTPException } from 'hono/http-exception';
 import { validateImage } from '../../../lib/filemanager.js';
 import { requiresStoreAccess } from '../../../middlewares/auth.js';
 import {
@@ -33,7 +33,7 @@ router.get('/:productId', ...getProductByIdRoute, async (c) => {
 
   const product = await getProductById(storeId, productId);
   if (!product) {
-    throw new HTTPException(404, { message: 'Product not found' });
+    throw new HttpNotFound('Product not found');
   }
 
   return c.json(product);

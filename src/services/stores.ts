@@ -1,5 +1,5 @@
+import { HttpNotFound } from '@httpx/exception';
 import { and, eq } from 'drizzle-orm';
-import { HTTPException } from 'hono/http-exception';
 import { db } from '../lib/db.js';
 import { stores } from '../models/index.js';
 import type { StoreCreate, StoresQuery, StoreUpdate } from '../schemas/stores.js';
@@ -41,7 +41,7 @@ export const createStore = async (storeData: StoreCreate, organizationId: string
 export const updateStore = async (organizationId: string, storeId: string, updateData: StoreUpdate) => {
   const store = await getStoreById(organizationId, storeId);
 
-  if (!store) throw new HTTPException(404, { message: 'Store not found' });
+  if (!store) throw new HttpNotFound('Store not found');
 
   const [updatedStore] = await db
     .update(stores)
@@ -54,7 +54,7 @@ export const updateStore = async (organizationId: string, storeId: string, updat
 
 export const deleteStore = async (organizationId: string, storeId: string) => {
   const store = await getStoreById(organizationId, storeId);
-  if (!store) throw new HTTPException(404, { message: 'Store not found' });
+  if (!store) throw new HttpNotFound('Store not found');
 
   const [deletedStore] = await db
     .delete(stores)

@@ -1,5 +1,5 @@
+import { HttpNotFound } from '@httpx/exception';
 import { and, eq, getTableColumns } from 'drizzle-orm';
-import { HTTPException } from 'hono/http-exception';
 import { db } from '../lib/db.js';
 import { saveImageToStorage } from '../lib/filemanager.js';
 import { products, users } from '../models/index.js';
@@ -51,7 +51,7 @@ export const createProduct = async (productData: ProductCreate, creatorId: strin
 export const updateProduct = async (storeId: string, productId: string, updateData: ProductUpdate) => {
   const product = await getProductById(storeId, productId);
 
-  if (!product) throw new HTTPException(404, { message: 'Product not found' });
+  if (!product) throw new HttpNotFound('Product not found');
 
   let images = product.images;
 
@@ -75,7 +75,7 @@ export const updateProduct = async (storeId: string, productId: string, updateDa
 
 export const deleteProduct = async (storeId: string, productId: string) => {
   const product = await getProductById(storeId, productId);
-  if (!product) throw new HTTPException(404, { message: 'Product not found' });
+  if (!product) throw new HttpNotFound('Product not found');
   const [deletedProduct] = await db
     .delete(products)
     .where(and(eq(products.storeId, storeId), eq(products.id, productId)))
