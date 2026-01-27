@@ -3,6 +3,7 @@ import {
   HttpException,
   HttpUnprocessableEntity,
   type HttpValidationIssue,
+  isHttpException,
 } from '@httpx/exception';
 import type { Context } from 'hono';
 import { HTTPException as HonoHttpException } from 'hono/http-exception';
@@ -32,7 +33,7 @@ export function fromValidationIssues(issues: HttpValidationIssue[]): HttpExcepti
 }
 
 export function fromError(err: Error): HttpException {
-  if (err instanceof HttpException) {
+  if (isHttpException(err)) {
     return err;
   }
 
