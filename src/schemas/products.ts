@@ -24,11 +24,17 @@ export const ProductIdParamsSchema = StoreIdParamsSchema.extend({ productId: z.u
 export const ProductQuerySchema = z
   .object({
     q: z.string().optional(),
-    categories: z.array(z.string()).optional(),
+    categories: z
+      .string()
+      .transform((val) => val.split(','))
+      .pipe(z.array(z.uuid()))
+      .optional(),
     sort: z.enum(['asc', 'desc']).optional(),
     sortBy: z.enum(['name', 'price', 'createdAt', 'updatedAt']).optional(),
   })
   .extend(paginationQuerySchema.shape);
+
+export const RemoveImageSchema = z.object({ url: z.url() });
 
 export type Product = z.infer<typeof ProductSchema>;
 export type ProductCreate = z.infer<typeof ProductCreateSchema>;

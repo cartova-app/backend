@@ -1,55 +1,72 @@
 import { HttpNotFound } from '@httpx/exception';
-import { and, eq, getTableColumns, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, inArray } from 'drizzle-orm';
 import { db } from '../lib/db.js';
-import { categories, products, users } from '../models/index.js';
+import { products } from '../models/index.js';
 import { productCategories } from '../models/product-categories.js';
 import type { ProductCreate, ProductQuery, ProductUpdate } from '../schemas/products.js';
-import { CollectionQuery } from '../utils/collections.js';
+import { whereBuilder } from '../utils/where-builder.js';
 
-// TODO: add categories to the response
 export const getAllProducts = async (storeId: string, queryObject: ProductQuery) => {
-  const {
-    q,
-    page = 1,
-    limit = 10,
-    categories: categoriesFilter = [],
-    sort = 'asc',
-    sortBy = 'createdAt',
-  } = queryObject;
+  const { q, categories = [], page = 1, limit = 10, sort = 'asc', sortBy = 'createdAt' } = queryObject;
 
-  const query = new CollectionQuery(
-    db
-      .select({
-        ...getTableColumns(products),
-        creator: getTableColumns(users),
-        categories: sql`COALESCE(
-          json_agg(
-            DISTINCT jsonb_build_object(
-              'id', ${categories.id},
-              'name', ${categories.name}
-            )
-          ) FILTER (WHERE ${categories.id} IS NOT NULL),
-          '[]'
-        )`.as('categories'),
-      })
-      .from(products)
-      .leftJoin(users, eq(products.creatorId, users.id))
-      .leftJoin(productCategories, eq(products.id, productCategories.productId))
-      .leftJoin(categories, eq(productCategories.categoryId, categories.id))
-      .$dynamic(),
-  );
-
-  return query
+  const where = whereBuilder()
     .filter(products.storeId, storeId)
     .search([products.name, products.description], q)
-    .order(products[sortBy], sort)
-    .filterIn(products.creatorId, categoriesFilter)
-    .getPaginatedResult({ page, limit });
+    .where(
+      categories.length
+        ? exists(
+            db
+              .select({ id: productCategories.productId })
+              .from(productCategories)
+              .where(
+                and(eq(productCategories.productId, products.id), inArray(productCategories.categoryId, categories)),
+              ),
+          )
+        : undefined,
+    )
+    .done();
+
+  const offset = (page - 1) * limit;
+
+  const result = await db.query.products.findMany({
+    where,
+    orderBy: sort === 'asc' ? asc(products[sortBy]) : desc(products[sortBy]),
+    limit,
+    offset,
+    with: {
+      creator: true,
+      productCategories: {
+        with: {
+          category: true,
+        },
+      },
+    },
+  });
+
+  const total = await db.$count(products, where);
+
+  return {
+    items: result,
+    meta: {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
 };
 
 export const getProductById = async (storeId: string, productId: string) => {
   return db.query.products.findFirst({
     where: and(eq(products.storeId, storeId), eq(products.id, productId)),
+    with: {
+      creator: true,
+      productCategories: {
+        with: {
+          category: true,
+        },
+      },
+    },
   });
 };
 
@@ -61,7 +78,7 @@ export const createProduct = async (productData: ProductCreate, creatorId: strin
     .values({ ...payload, storeId, creatorId })
     .returning();
 
-  if (categories) {
+  if (categories?.length) {
     await db.insert(productCategories).values(
       categories.map((categoryId) => ({
         categoryId,
@@ -87,13 +104,42 @@ export const updateProduct = async (storeId: string, productId: string, updateDa
 
   if (categories) {
     await db.delete(productCategories).where(eq(productCategories.productId, productId));
-    await db.insert(productCategories).values(
-      categories.map((categoryId) => ({
-        categoryId,
-        productId: productId,
-      })),
-    );
+    categories.length &&
+      (await db.insert(productCategories).values(
+        categories.map((categoryId) => ({
+          categoryId,
+          productId: productId,
+        })),
+      ));
   }
+
+  return updatedProduct;
+};
+
+export const addImageToProduct = async (storeId: string, productId: string, imageUrl: string) => {
+  const product = await getProductById(storeId, productId);
+  if (!product) throw new HttpNotFound('Product not found');
+
+  const [updatedProduct] = await db
+    .update(products)
+    .set({ images: [...product.images, imageUrl] })
+    .where(and(eq(products.storeId, storeId), eq(products.id, productId)))
+    .returning();
+
+  return updatedProduct;
+};
+
+export const removeImageFromProduct = async (storeId: string, productId: string, imageUrl: string) => {
+  const product = await getProductById(storeId, productId);
+  if (!product) throw new HttpNotFound('Product not found');
+
+  const updatedImages = product.images.filter((url) => url !== imageUrl);
+
+  const [updatedProduct] = await db
+    .update(products)
+    .set({ images: updatedImages })
+    .where(and(eq(products.storeId, storeId), eq(products.id, productId)))
+    .returning();
 
   return updatedProduct;
 };

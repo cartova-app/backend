@@ -7,8 +7,10 @@ import {
   ProductQuerySchema,
   ProductSchema,
   ProductUpdateSchema,
+  RemoveImageSchema,
 } from '../../../schemas/products.js';
 import { StoreIdParamsSchema } from '../../../schemas/stores.js';
+import { uploadBodySchema } from '../../../schemas/upload.js';
 
 export const getAllProductsRoute = [
   describeRoute({
@@ -81,6 +83,42 @@ export const updateProductRoute = [
   }),
   validate('param', ProductIdParamsSchema),
   validate('json', ProductUpdateSchema),
+] as const;
+
+export const addProductImageRoute = [
+  describeRoute({
+    tags: ['Products'],
+    summary: 'Add product image',
+    description: 'Add an image to a specific product using its id.',
+    responses: {
+      200: {
+        description: 'Product image added successfully',
+        content: {
+          'application/json': { schema: resolver(ProductSchema) },
+        },
+      },
+    },
+  }),
+  validate('param', ProductIdParamsSchema),
+  validate('form', uploadBodySchema),
+] as const;
+
+export const removeProductImageRoute = [
+  describeRoute({
+    tags: ['Products'],
+    summary: 'Remove product image',
+    description: 'Remove an image from a specific product using its id.',
+    responses: {
+      200: {
+        description: 'Product image removed successfully',
+        content: {
+          'application/json': { schema: resolver(ProductSchema) },
+        },
+      },
+    },
+  }),
+  validate('param', ProductIdParamsSchema),
+  validate('json', RemoveImageSchema),
 ] as const;
 
 export const deleteProductRoute = [

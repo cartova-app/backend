@@ -1,18 +1,24 @@
-import { HttpNotFound } from '@httpx/exception';
+import { HttpNotFound, HttpUnprocessableEntity } from '@httpx/exception';
 import { Hono } from 'hono';
+import { validateImage } from '../../../lib/file-type.js';
 import { requiresStoreAccess } from '../../../middlewares/auth.js';
 import {
+  addImageToProduct,
   createProduct,
   deleteProduct,
   getAllProducts,
   getProductById,
+  removeImageFromProduct,
   updateProduct,
 } from '../../../services/products.js';
+import { saveImageToStorage } from '../../../services/storage.js';
 import {
+  addProductImageRoute,
   createProductRoute,
   deleteProductRoute,
   getAllProductsRoute,
   getProductByIdRoute,
+  removeProductImageRoute,
   updateProductRoute,
 } from './config.js';
 
@@ -51,6 +57,30 @@ router.put('/:productId', ...updateProductRoute, async (c) => {
   const body = c.req.valid('json');
 
   const updatedProduct = await updateProduct(storeId, productId, body);
+  return c.json(updatedProduct);
+});
+
+router.post('/:productId/images', ...addProductImageRoute, async (c) => {
+  const { storeId, productId } = c.req.valid('param');
+  const { file } = c.req.valid('form');
+
+  if (!validateImage(file)) {
+    throw new HttpUnprocessableEntity({ message: 'Invalid image file' });
+  }
+
+  const fileName = await saveImageToStorage(file);
+
+  const updatedProduct = await addImageToProduct(storeId, productId, fileName);
+  return c.json(updatedProduct);
+});
+
+router.delete('/:productId/images', ...removeProductImageRoute, async (c) => {
+  const { storeId, productId } = c.req.valid('param');
+
+  const { url } = c.req.valid('json');
+
+  const updatedProduct = await removeImageFromProduct(storeId, productId, url);
+
   return c.json(updatedProduct);
 });
 
