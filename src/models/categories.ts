@@ -10,6 +10,7 @@ export const categories = pgTable('categories', {
   slug: text().notNull().unique(),
   description: text(),
   icon: text(),
+  visible: boolean().notNull().default(true),
   isMain: boolean().notNull().default(false),
   storeId: uuid()
     .notNull()

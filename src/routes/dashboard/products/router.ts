@@ -1,6 +1,5 @@
 import { HttpNotFound } from '@httpx/exception';
 import { Hono } from 'hono';
-import { validateImage } from '../../../lib/filemanager.js';
 import { requiresStoreAccess } from '../../../middlewares/auth.js';
 import {
   createProduct,
@@ -41,15 +40,7 @@ router.get('/:productId', ...getProductByIdRoute, async (c) => {
 
 router.post('/', ...createProductRoute, async (c) => {
   const { storeId } = c.req.valid('param');
-  const body = c.req.valid('form');
-
-  if (body.images && !Array.isArray(body.images)) {
-    body.images = [body.images];
-  }
-
-  if (Array.isArray(body.images)) {
-    await Promise.all(body.images.map(async (image) => await validateImage(image)));
-  }
+  const body = c.req.valid('json');
 
   const newProduct = await createProduct(body, c.user!.id, storeId);
   return c.json(newProduct, 201);
@@ -57,18 +48,10 @@ router.post('/', ...createProductRoute, async (c) => {
 
 router.put('/:productId', ...updateProductRoute, async (c) => {
   const { storeId, productId } = c.req.valid('param');
-  const body = c.req.valid('form');
-
-  if (body.imagesToAdd && !Array.isArray(body.imagesToAdd)) {
-    body.imagesToAdd = [body.imagesToAdd];
-  }
-
-  if (Array.isArray(body.imagesToAdd)) {
-    await Promise.all(body.imagesToAdd.map(async (image) => await validateImage(image)));
-  }
+  const body = c.req.valid('json');
 
   const updatedProduct = await updateProduct(storeId, productId, body);
-  return c.json(updatedProduct, 201);
+  return c.json(updatedProduct);
 });
 
 router.delete('/:productId', ...deleteProductRoute, async (c) => {

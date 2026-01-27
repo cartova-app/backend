@@ -1,7 +1,6 @@
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { products } from '../models/products.js';
-import { FileSchema } from '../utils/files.js';
 import { paginationQuerySchema } from './pagination.js';
 import { StoreIdParamsSchema } from './stores.js';
 
@@ -13,16 +12,12 @@ export const ProductSchema = createSelectSchema(products, {
 export const ProductCreateSchema = z.object({
   name: z.string(),
   description: z.string().optional(),
-  price: z.coerce.number(),
-  quantity: z.coerce.number(),
-  images: z.array(FileSchema).max(10).or(FileSchema).optional(),
+  price: z.number().min(0),
+  quantity: z.number().min(0),
   categories: z.array(z.string()).optional(),
 });
 
-export const ProductUpdateSchema = ProductCreateSchema.partial().extend({
-  imagesToRemove: z.array(z.string()).optional(),
-  imagesToAdd: z.array(FileSchema).max(10).or(FileSchema).optional(),
-});
+export const ProductUpdateSchema = ProductCreateSchema.partial();
 
 export const ProductIdParamsSchema = StoreIdParamsSchema.extend({ productId: z.uuid() });
 

@@ -1,31 +1,49 @@
 import { HttpNotFound } from '@httpx/exception';
-import { and, eq, getTableColumns } from 'drizzle-orm';
+import { and, eq, getTableColumns, sql } from 'drizzle-orm';
 import { db } from '../lib/db.js';
-import { saveImageToStorage } from '../lib/filemanager.js';
-import { products, users } from '../models/index.js';
+import { categories, products, users } from '../models/index.js';
+import { productCategories } from '../models/product-categories.js';
 import type { ProductCreate, ProductQuery, ProductUpdate } from '../schemas/products.js';
 import { CollectionQuery } from '../utils/collections.js';
 
 // TODO: add categories to the response
 export const getAllProducts = async (storeId: string, queryObject: ProductQuery) => {
-  const { q, page = 1, limit = 10, categories = [], sort = 'asc', sortBy = 'createdAt' } = queryObject;
+  const {
+    q,
+    page = 1,
+    limit = 10,
+    categories: categoriesFilter = [],
+    sort = 'asc',
+    sortBy = 'createdAt',
+  } = queryObject;
 
   const query = new CollectionQuery(
     db
       .select({
         ...getTableColumns(products),
         creator: getTableColumns(users),
+        categories: sql`COALESCE(
+          json_agg(
+            DISTINCT jsonb_build_object(
+              'id', ${categories.id},
+              'name', ${categories.name}
+            )
+          ) FILTER (WHERE ${categories.id} IS NOT NULL),
+          '[]'
+        )`.as('categories'),
       })
       .from(products)
-      .$dynamic()
-      .leftJoin(users, eq(products.creatorId, users.id)),
+      .leftJoin(users, eq(products.creatorId, users.id))
+      .leftJoin(productCategories, eq(products.id, productCategories.productId))
+      .leftJoin(categories, eq(productCategories.categoryId, categories.id))
+      .$dynamic(),
   );
 
   return query
     .filter(products.storeId, storeId)
     .search([products.name, products.description], q)
     .order(products[sortBy], sort)
-    .filterIn(products.creatorId, categories)
+    .filterIn(products.creatorId, categoriesFilter)
     .getPaginatedResult({ page, limit });
 };
 
@@ -36,14 +54,21 @@ export const getProductById = async (storeId: string, productId: string) => {
 };
 
 export const createProduct = async (productData: ProductCreate, creatorId: string, storeId: string) => {
-  const images = Array.isArray(productData.images)
-    ? await Promise.all(productData.images?.map((image) => saveImageToStorage(image)) ?? [])
-    : [];
+  const { categories, ...payload } = productData;
 
   const [product] = await db
     .insert(products)
-    .values({ ...productData, storeId, creatorId, images })
+    .values({ ...payload, storeId, creatorId })
     .returning();
+
+  if (categories) {
+    await db.insert(productCategories).values(
+      categories.map((categoryId) => ({
+        categoryId,
+        productId: product!.id,
+      })),
+    );
+  }
 
   return product;
 };
@@ -53,22 +78,22 @@ export const updateProduct = async (storeId: string, productId: string, updateDa
 
   if (!product) throw new HttpNotFound('Product not found');
 
-  let images = product.images;
-
-  if (updateData.imagesToRemove && Array.isArray(updateData.imagesToRemove)) {
-    images = images?.filter((image) => !updateData.imagesToRemove?.includes(image)) ?? [];
-  }
-
-  if (updateData.imagesToAdd && Array.isArray(updateData.imagesToAdd)) {
-    const newImages = await Promise.all(updateData.imagesToAdd.map((image) => saveImageToStorage(image)));
-    images = [...images, ...newImages];
-  }
-
+  const { categories, ...payload } = updateData;
   const [updatedProduct] = await db
     .update(products)
-    .set({ ...updateData, images })
+    .set(payload)
     .where(and(eq(products.storeId, storeId), eq(products.id, productId)))
     .returning();
+
+  if (categories) {
+    await db.delete(productCategories).where(eq(productCategories.productId, productId));
+    await db.insert(productCategories).values(
+      categories.map((categoryId) => ({
+        categoryId,
+        productId: productId,
+      })),
+    );
+  }
 
   return updatedProduct;
 };

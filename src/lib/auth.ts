@@ -1,4 +1,4 @@
-import { type BetterAuthPlugin, betterAuth } from 'better-auth';
+import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { bearer, openAPI, organization } from 'better-auth/plugins';
 import env from '../env.js';
@@ -21,6 +21,7 @@ export const auth = betterAuth({
 
   plugins: [
     openAPI(),
+    bearer(),
     organization({
       async sendInvitationEmail(data) {
         const inviteLink = `${env.CLIENT_URL}/accept-invitation/${data.id}`;
@@ -33,6 +34,5 @@ export const auth = betterAuth({
         });
       },
     }),
-    bearer() as BetterAuthPlugin,
   ],
 });

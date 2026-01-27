@@ -1,5 +1,5 @@
 import { relations } from 'drizzle-orm';
-import { doublePrecision, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, doublePrecision, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { users } from './auth.js';
 import { productCategories } from './product-categories.js';
 import { stores } from './stores.js';
@@ -9,6 +9,7 @@ export const products = pgTable('products', {
   name: text().notNull(),
   description: text(),
   price: doublePrecision().notNull(),
+  visible: boolean().notNull().default(true),
   images: text().array().notNull().default([]),
   quantity: integer().notNull().default(0),
   createdAt: timestamp().defaultNow().notNull(),

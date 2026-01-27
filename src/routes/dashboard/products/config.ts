@@ -61,7 +61,7 @@ export const createProductRoute = [
       },
     },
   }),
-  validate('form', ProductCreateSchema),
+  validate('json', ProductCreateSchema),
   validate('param', StoreIdParamsSchema),
 ] as const;
 
@@ -80,7 +80,7 @@ export const updateProductRoute = [
     },
   }),
   validate('param', ProductIdParamsSchema),
-  validate('form', ProductUpdateSchema),
+  validate('json', ProductUpdateSchema),
 ] as const;
 
 export const deleteProductRoute = [
