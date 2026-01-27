@@ -1,4 +1,4 @@
-import { HttpNotFound, HttpUnprocessableEntity } from '@httpx/exception';
+import { HttpNotFound } from '@httpx/exception';
 import { Hono } from 'hono';
 import { validateImage } from '../../../lib/file-type.js';
 import { requiresStoreAccess } from '../../../middlewares/auth.js';
@@ -64,9 +64,7 @@ router.post('/:productId/images', ...addProductImageRoute, async (c) => {
   const { storeId, productId } = c.req.valid('param');
   const { file } = c.req.valid('form');
 
-  if (!validateImage(file)) {
-    throw new HttpUnprocessableEntity({ message: 'Invalid image file' });
-  }
+  await validateImage(file);
 
   const fileName = await saveImageToStorage(file);
 

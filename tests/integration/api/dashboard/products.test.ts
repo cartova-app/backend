@@ -412,24 +412,18 @@ describe('Dashboard Products API', () => {
         })
         .returning();
 
-      const formData = new FormData();
-      formData.append('name', 'New Product');
-      formData.append('description', 'A new product description');
-      formData.append('price', '299.99');
-      formData.append('quantity', '20');
-      // Create mock File objects for images with proper JPEG content
-      const jpegHeader = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
-      const image1 = new File([jpegHeader], 'image1.jpg', { type: 'image/jpeg' });
-      const image2 = new File([jpegHeader], 'image2.jpg', { type: 'image/jpeg' });
-      formData.append('images', image1);
-      formData.append('images', image2);
-
       const response = await app.request(`/api/dashboard/stores/${store.id}/products`, {
         method: 'POST',
         headers: {
           ...createAuthHeader(testUser.session.token),
+          'Content-Type': 'application/json',
         },
-        body: formData,
+        body: JSON.stringify({
+          name: 'New Product',
+          description: 'A new product description',
+          price: 299.99,
+          quantity: 20,
+        }),
       });
 
       expect(response.status).toBe(201);
@@ -443,9 +437,7 @@ describe('Dashboard Products API', () => {
       expect(result).toHaveProperty('creatorId', testUser.user.id);
       expect(result).toHaveProperty('images');
       expect(Array.isArray(result.images)).toBe(true);
-      expect(result.images.length).toBe(2);
-      expect(result.images[0]).toMatch(/^\d+-image1\.jpg$/);
-      expect(result.images[1]).toMatch(/^\d+-image2\.jpg$/);
+      expect(result.images.length).toBe(0);
     });
 
     it('should return 201 Created when creating a product with minimal required fields', async () => {
@@ -460,17 +452,17 @@ describe('Dashboard Products API', () => {
         })
         .returning();
 
-      const formData = new FormData();
-      formData.append('name', 'Minimal Product');
-      formData.append('price', '49.99');
-      formData.append('quantity', '0');
-
       const response = await app.request(`/api/dashboard/stores/${store.id}/products`, {
         method: 'POST',
         headers: {
           ...createAuthHeader(testUser.session.token),
+          'Content-Type': 'application/json',
         },
-        body: formData,
+        body: JSON.stringify({
+          name: 'Minimal Product',
+          price: 49.99,
+          quantity: 0,
+        }),
       });
 
       expect(response.status).toBe(201);
@@ -496,13 +488,16 @@ describe('Dashboard Products API', () => {
         })
         .returning();
 
-      const formData = new FormData();
-      formData.append('name', 'Unauthorized Product');
-      formData.append('price', '99.99');
-
       const response = await app.request(`/api/dashboard/stores/${store.id}/products`, {
         method: 'POST',
-        body: formData,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: 'Unauthorized Product',
+          price: 99.99,
+          quantity: 1,
+        }),
       });
 
       expect(response.status).toBe(401);
@@ -520,204 +515,18 @@ describe('Dashboard Products API', () => {
         })
         .returning();
 
-      const formData = new FormData();
-      formData.append('description', 'Missing name and price');
-
       const response = await app.request(`/api/dashboard/stores/${store.id}/products`, {
         method: 'POST',
         headers: {
           ...createAuthHeader(testUser.session.token),
+          'Content-Type': 'application/json',
         },
-        body: formData,
+        body: JSON.stringify({
+          description: 'Missing name, price and quantity',
+        }),
       });
 
       expect(response.status).toBe(422);
-    });
-
-    it('should return 422 Unprocessable Entity when image format is invalid', async () => {
-      const testUser = await createTestUser('password123', 'Test User 19a', 'admin');
-
-      const [store] = await db
-        .insert(stores)
-        .values({
-          name: 'Invalid Image Store',
-          domain: 'invalid-image-store.example.com',
-          organizationId: testUser.organization.id,
-        })
-        .returning();
-
-      const formData = new FormData();
-      formData.append('name', 'Product with Invalid Image');
-      formData.append('price', '99.99');
-      formData.append('quantity', '10');
-      // Create a file with invalid format (not an image)
-      const invalidFile = new File(['not an image'], 'document.pdf', { type: 'application/pdf' });
-      formData.append('images', invalidFile);
-
-      const response = await app.request(`/api/dashboard/stores/${store.id}/products`, {
-        method: 'POST',
-        headers: {
-          ...createAuthHeader(testUser.session.token),
-        },
-        body: formData,
-      });
-
-      expect(response.status).toBe(422);
-    });
-
-    it('should return 422 Unprocessable Entity when image size exceeds 10MB', async () => {
-      const testUser = await createTestUser('password123', 'Test User 19b', 'admin');
-
-      const [store] = await db
-        .insert(stores)
-        .values({
-          name: 'Large Image Store',
-          domain: 'large-image-store.example.com',
-          organizationId: testUser.organization.id,
-        })
-        .returning();
-
-      const formData = new FormData();
-      formData.append('name', 'Product with Large Image');
-      formData.append('price', '99.99');
-      formData.append('quantity', '10');
-      // Create a file larger than 10MB
-      const largeContent = new Uint8Array(11 * 1024 * 1024); // 11MB
-      const jpegHeader = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
-      largeContent.set(jpegHeader, 0);
-      const largeFile = new File([largeContent], 'large-image.jpg', { type: 'image/jpeg' });
-      formData.append('images', largeFile);
-
-      const response = await app.request(`/api/dashboard/stores/${store.id}/products`, {
-        method: 'POST',
-        headers: {
-          ...createAuthHeader(testUser.session.token),
-        },
-        body: formData,
-      });
-
-      expect(response.status).toBe(422);
-    });
-
-    // TODO: Revisit this
-    // it('should return 400 Bad Request when more than 10 images are provided', async () => {
-    //   const testUser = await createTestUser('password123', 'Test User 19c', 'admin');
-
-    //   const store = await prisma.store.create({
-    //     data: {
-    //       name: 'Too Many Images Store',
-    //       domain: 'too-many-images-store.example.com',
-    //       organizationId: testUser.organization.id,
-    //     },
-    //   });
-
-    //   const formData = new FormData();
-    //   formData.append('name', 'Product with Too Many Images');
-    //   formData.append('price', '99.99');
-    //   formData.append('quantity', '10');
-    //   // Create 11 images (exceeds max of 10)
-    //   const jpegHeader = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
-    //   for (let i = 1; i <= 11; i++) {
-    //     const image = new File([jpegHeader], `image${i}.jpg`, { type: 'image/jpeg' });
-    //     formData.append('addedImages', image);
-    //   }
-
-    //   const response = await app.request(`/api/dashboard/stores/${store.id}/products`, {
-    //     method: 'POST',
-    //     headers: {
-    //       ...createAuthHeader(testUser.session.token),
-    //     },
-    //     body: formData,
-    //   });
-
-    //   expect(response.status).toBe(400);
-    // });
-
-    // it('should accept PNG images when creating a product', async () => {
-    //   const testUser = await createTestUser('password123', 'Test User 19d', 'admin');
-
-    //   const store = await prisma.store.create({
-    //     data: {
-    //       name: 'PNG Image Store',
-    //       domain: 'png-image-store.example.com',
-    //       organizationId: testUser.organization.id,
-    //     },
-    //   });
-
-    //   const formData = new FormData();
-    //   formData.append('name', 'Product with PNG');
-    //   formData.append('price', '99.99');
-    //   formData.append('quantity', '10');
-    //   // Create a minimal valid PNG file (PNG signature: 89 50 4E 47 0D 0A 1A 0A)
-    //   const pngHeader = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-    //   const pngImage = new File([pngHeader], 'image.png', { type: 'image/png' });
-    //   formData.append('addedImages', pngImage);
-
-    //   const response = await app.request(`/api/dashboard/stores/${store.id}/products`, {
-    //     method: 'POST',
-    //     headers: {
-    //       ...createAuthHeader(testUser.session.token),
-    //     },
-    //     body: formData,
-    //   });
-
-    //   expect(response.status).toBe(201);
-    //   const result = await response.json();
-    //   expect(result.success).toBe(true);
-    //   expect(result.data).toHaveProperty('images');
-    //   expect(Array.isArray(result.data.images)).toBe(true);
-    //   expect(result.data.images.length).toBe(1);
-    //   expect(result.data.images[0]).toMatch(/^\d+-image\.png$/);
-    // });
-
-    it('should accept WEBP images when creating a product', async () => {
-      const testUser = await createTestUser('password123', 'Test User 19e', 'admin');
-
-      const [store] = await db
-        .insert(stores)
-        .values({
-          name: 'WEBP Image Store',
-          domain: 'webp-image-store.example.com',
-          organizationId: testUser.organization.id,
-        })
-        .returning();
-
-      const formData = new FormData();
-      formData.append('name', 'Product with WEBP');
-      formData.append('price', '99.99');
-      formData.append('quantity', '10');
-      // Create a minimal valid WEBP file (RIFF header with WEBP signature)
-      const webpHeader = Buffer.from([
-        0x52,
-        0x49,
-        0x46,
-        0x46, // RIFF
-        0x00,
-        0x00,
-        0x00,
-        0x00, // Size (placeholder)
-        0x57,
-        0x45,
-        0x42,
-        0x50, // WEBP
-      ]);
-      const webpImage = new File([webpHeader], 'image.webp', { type: 'image/webp' });
-      formData.append('images', webpImage);
-
-      const response = await app.request(`/api/dashboard/stores/${store.id}/products`, {
-        method: 'POST',
-        headers: {
-          ...createAuthHeader(testUser.session.token),
-        },
-        body: formData,
-      });
-
-      expect(response.status).toBe(201);
-      const result = await response.json();
-      expect(result).toHaveProperty('images');
-      expect(Array.isArray(result.images)).toBe(true);
-      expect(result.images.length).toBe(1);
-      expect(result.images[0]).toMatch(/^\d+-image\.webp$/);
     });
 
     it('should return 404 Not Found for non-existent store', async () => {
@@ -725,16 +534,17 @@ describe('Dashboard Products API', () => {
 
       const nonExistentStoreId = '00000000-0000-0000-0000-000000000000';
 
-      const formData = new FormData();
-      formData.append('name', 'Product');
-      formData.append('price', '99.99');
-
       const response = await app.request(`/api/dashboard/stores/${nonExistentStoreId}/products`, {
         method: 'POST',
         headers: {
           ...createAuthHeader(testUser.session.token),
+          'Content-Type': 'application/json',
         },
-        body: formData,
+        body: JSON.stringify({
+          name: 'Product',
+          price: 99.99,
+          quantity: 1,
+        }),
       });
 
       expect(response.status).toBe(404);
@@ -753,16 +563,17 @@ describe('Dashboard Products API', () => {
         })
         .returning();
 
-      const formData = new FormData();
-      formData.append('name', 'Cross Org Product');
-      formData.append('price', '99.99');
-
       const response = await app.request(`/api/dashboard/stores/${store.id}/products`, {
         method: 'POST',
         headers: {
           ...createAuthHeader(testUser2.session.token),
+          'Content-Type': 'application/json',
         },
-        body: formData,
+        body: JSON.stringify({
+          name: 'Cross Org Product',
+          price: 99.99,
+          quantity: 1,
+        }),
       });
 
       expect(response.status).toBe(404);
@@ -795,21 +606,21 @@ describe('Dashboard Products API', () => {
         })
         .returning();
 
-      const formData = new FormData();
-      formData.append('name', 'Updated Product');
-      formData.append('description', 'Updated description');
-      formData.append('price', '149.99');
-      formData.append('quantity', '20');
-
       const response = await app.request(`/api/dashboard/stores/${store.id}/products/${product.id}`, {
         method: 'PUT',
         headers: {
           ...createAuthHeader(testUser.session.token),
+          'Content-Type': 'application/json',
         },
-        body: formData,
+        body: JSON.stringify({
+          name: 'Updated Product',
+          description: 'Updated description',
+          price: 149.99,
+          quantity: 20,
+        }),
       });
 
-      expect(response.status).toBe(201);
+      expect(response.status).toBe(200);
       const result = await response.json();
       expect(result).toHaveProperty('id', product.id);
       expect(result).toHaveProperty('name', 'Updated Product');
@@ -847,219 +658,22 @@ describe('Dashboard Products API', () => {
         })
         .returning();
 
-      const formData = new FormData();
-      formData.append('price', '199.99');
-
       const response = await app.request(`/api/dashboard/stores/${store.id}/products/${product.id}`, {
         method: 'PUT',
         headers: {
           ...createAuthHeader(testUser.session.token),
+          'Content-Type': 'application/json',
         },
-        body: formData,
+        body: JSON.stringify({
+          price: 199.99,
+        }),
       });
 
-      expect(response.status).toBe(201);
+      expect(response.status).toBe(200);
       const result = await response.json();
       expect(result).toHaveProperty('id', product.id);
       expect(result).toHaveProperty('name', 'Original Product'); // unchanged
       expect(result).toHaveProperty('price', 199.99); // updated
-    });
-
-    it('should add new images when updating a product with addedImages', async () => {
-      const testUser = await createTestUser('password123', 'Test User 23a', 'admin');
-
-      const [store] = await db
-        .insert(stores)
-        .values({
-          name: 'Add Images Store',
-          domain: 'add-images-store.example.com',
-          organizationId: testUser.organization.id,
-        })
-        .returning();
-
-      const [product] = await db
-        .insert(products)
-        .values({
-          name: 'Product with Images',
-          description: 'Product description',
-          price: 99.99,
-          images: ['existing-image.jpg'],
-          quantity: 10,
-          storeId: store.id,
-          creatorId: testUser.user.id,
-        })
-        .returning();
-
-      const formData = new FormData();
-      const jpegHeader = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
-      const newImage1 = new File([jpegHeader], 'new-image1.jpg', { type: 'image/jpeg' });
-      const newImage2 = new File([jpegHeader], 'new-image2.jpg', { type: 'image/jpeg' });
-      formData.append('imagesToAdd', newImage1);
-      formData.append('imagesToAdd', newImage2);
-
-      const response = await app.request(`/api/dashboard/stores/${store.id}/products/${product.id}`, {
-        method: 'PUT',
-        headers: {
-          ...createAuthHeader(testUser.session.token),
-        },
-        body: formData,
-      });
-
-      expect(response.status).toBe(201);
-      const result = await response.json();
-      expect(result).toHaveProperty('images');
-      expect(Array.isArray(result.images)).toBe(true);
-      expect(result.images.length).toBe(3); // 1 existing + 2 new
-      expect(result.images).toContain('existing-image.jpg');
-      // New images should be saved with timestamp prefix
-      const newImagePaths = result.images.filter((img: string) => img !== 'existing-image.jpg');
-      expect(newImagePaths.length).toBe(2);
-      newImagePaths.forEach((path: string) => {
-        expect(path).toMatch(/^\d+-new-image(1|2)\.jpg$/);
-      });
-    });
-
-    it('should remove images when updating a product with removedImages', async () => {
-      const testUser = await createTestUser('password123', 'Test User 23b', 'admin');
-
-      const [store] = await db
-        .insert(stores)
-        .values({
-          name: 'Remove Images Store',
-          domain: 'remove-images-store.example.com',
-          organizationId: testUser.organization.id,
-        })
-        .returning();
-
-      const [product] = await db
-        .insert(products)
-        .values({
-          name: 'Product with Images',
-          description: 'Product description',
-          price: 99.99,
-          images: ['image1.jpg', 'image2.jpg', 'image3.jpg'],
-          quantity: 10,
-          storeId: store.id,
-          creatorId: testUser.user.id,
-        })
-        .returning();
-
-      const formData = new FormData();
-      formData.append('imagesToRemove', 'image1.jpg');
-      formData.append('imagesToRemove', 'image2.jpg');
-
-      const response = await app.request(`/api/dashboard/stores/${store.id}/products/${product.id}`, {
-        method: 'PUT',
-        headers: {
-          ...createAuthHeader(testUser.session.token),
-        },
-        body: formData,
-      });
-
-      expect(response.status).toBe(201);
-      const result = await response.json();
-      expect(result).toHaveProperty('images');
-      expect(Array.isArray(result.images)).toBe(true);
-      expect(result.images.length).toBe(1);
-      expect(result.images).toContain('image3.jpg');
-      expect(result.images).not.toContain('image1.jpg');
-      expect(result.images).not.toContain('image2.jpg');
-    });
-
-    it('should add and remove images simultaneously when updating a product', async () => {
-      const testUser = await createTestUser('password123', 'Test User 23c', 'admin');
-
-      const [store] = await db
-        .insert(stores)
-        .values({
-          name: 'Add Remove Images Store',
-          domain: 'add-remove-images-store.example.com',
-          organizationId: testUser.organization.id,
-        })
-        .returning();
-
-      const [product] = await db
-        .insert(products)
-        .values({
-          name: 'Product with Images',
-          description: 'Product description',
-          price: 99.99,
-          images: ['old-image1.jpg', 'old-image2.jpg', 'old-image3.jpg'],
-          quantity: 10,
-          storeId: store.id,
-          creatorId: testUser.user.id,
-        })
-        .returning();
-
-      const formData = new FormData();
-      // Remove one image
-      formData.append('imagesToRemove', 'old-image1.jpg');
-      formData.append('imagesToRemove', 'old-image3.jpg');
-
-      // Add new images
-      const jpegHeader = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
-      const newImage1 = new File([jpegHeader], 'new-image1.jpg', { type: 'image/jpeg' });
-      const newImage2 = new File([jpegHeader], 'new-image2.jpg', { type: 'image/jpeg' });
-      formData.append('imagesToAdd', newImage1);
-      formData.append('imagesToAdd', newImage2);
-
-      const response = await app.request(`/api/dashboard/stores/${store.id}/products/${product.id}`, {
-        method: 'PUT',
-        headers: {
-          ...createAuthHeader(testUser.session.token),
-        },
-        body: formData,
-      });
-
-      const result = await response.json();
-      expect(response.status).toBe(201);
-      expect(result).toHaveProperty('images');
-      expect(Array.isArray(result.images)).toBe(true);
-      expect(result.images.length).toBe(3); // 1 remaining old + 2 new
-      expect(result.images).toContain('old-image2.jpg');
-      expect(result.images).not.toContain('old-image1.jpg');
-      // Verify new images were added
-      const newImagePaths = result.images.filter((img: string) => img !== 'old-image2.jpg');
-      expect(newImagePaths.length).toBe(2);
-    });
-
-    it('should return 422 Unprocessable Entity when updating with invalid image format', async () => {
-      const testUser = await createTestUser('password123', 'Test User 23d', 'admin');
-
-      const [store] = await db
-        .insert(stores)
-        .values({
-          name: 'Invalid Update Image Store',
-          domain: 'invalid-update-image-store.example.com',
-          organizationId: testUser.organization.id,
-        })
-        .returning();
-
-      const [product] = await db
-        .insert(products)
-        .values({
-          name: 'Product',
-          price: 99.99,
-          images: [],
-          quantity: 10,
-          storeId: store.id,
-          creatorId: testUser.user.id,
-        })
-        .returning();
-
-      const formData = new FormData();
-      const invalidFile = new File(['not an image'], 'document.pdf', { type: 'application/pdf' });
-      formData.append('imagesToAdd', invalidFile);
-
-      const response = await app.request(`/api/dashboard/stores/${store.id}/products/${product.id}`, {
-        method: 'PUT',
-        headers: {
-          ...createAuthHeader(testUser.session.token),
-        },
-        body: formData,
-      });
-
-      expect(response.status).toBe(422);
     });
 
     it('should return 401 Unauthorized when not authenticated', async () => {
@@ -1086,12 +700,14 @@ describe('Dashboard Products API', () => {
         })
         .returning();
 
-      const formData = new FormData();
-      formData.append('name', 'Should not update');
-
       const response = await app.request(`/api/dashboard/stores/${store.id}/products/${product.id}`, {
         method: 'PUT',
-        body: formData,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: 'Should not update',
+        }),
       });
 
       expect(response.status).toBe(401);
@@ -1111,15 +727,15 @@ describe('Dashboard Products API', () => {
 
       const nonExistentId = '00000000-0000-0000-0000-000000000000';
 
-      const formData = new FormData();
-      formData.append('name', 'Non-existent Product');
-
       const response = await app.request(`/api/dashboard/stores/${store.id}/products/${nonExistentId}`, {
         method: 'PUT',
         headers: {
           ...createAuthHeader(testUser.session.token),
+          'Content-Type': 'application/json',
         },
-        body: formData,
+        body: JSON.stringify({
+          name: 'Non-existent Product',
+        }),
       });
 
       expect(response.status).toBe(404);
@@ -1137,15 +753,15 @@ describe('Dashboard Products API', () => {
         })
         .returning();
 
-      const formData = new FormData();
-      formData.append('name', 'Invalid ID Product');
-
       const response = await app.request(`/api/dashboard/stores/${store.id}/products/invalid-id`, {
         method: 'PUT',
         headers: {
           ...createAuthHeader(testUser.session.token),
+          'Content-Type': 'application/json',
         },
-        body: formData,
+        body: JSON.stringify({
+          name: 'Invalid ID Product',
+        }),
       });
 
       // The route might return 422 for invalid UUID format or 404
@@ -1185,15 +801,15 @@ describe('Dashboard Products API', () => {
         })
         .returning();
 
-      const formData = new FormData();
-      formData.append('name', 'Should not update');
-
       const response = await app.request(`/api/dashboard/stores/${store2.id}/products/${product.id}`, {
         method: 'PUT',
         headers: {
           ...createAuthHeader(testUser.session.token),
+          'Content-Type': 'application/json',
         },
-        body: formData,
+        body: JSON.stringify({
+          name: 'Should not update',
+        }),
       });
 
       expect(response.status).toBe(404);
@@ -1353,6 +969,556 @@ describe('Dashboard Products API', () => {
       });
 
       expect(response.status).toBe(404);
+    });
+  });
+
+  describe('POST /api/dashboard/stores/{storeId}/products/{productId}/images', () => {
+    it('should return 200 OK when adding an image to a product', async () => {
+      const testUser = await createTestUser('password123', 'Test User 33', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'Add Image Store',
+          domain: 'add-image-store.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      const [product] = await db
+        .insert(products)
+        .values({
+          name: 'Product for Image',
+          price: 99.99,
+          images: [],
+          quantity: 10,
+          storeId: store.id,
+          creatorId: testUser.user.id,
+        })
+        .returning();
+
+      const formData = new FormData();
+      const jpegHeader = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+      const image = new File([jpegHeader], 'new-image.jpg', { type: 'image/jpeg' });
+      formData.append('file', image);
+
+      const response = await app.request(`/api/dashboard/stores/${store.id}/products/${product.id}/images`, {
+        method: 'POST',
+        headers: {
+          ...createAuthHeader(testUser.session.token),
+        },
+        body: formData,
+      });
+
+      expect(response.status).toBe(200);
+      const result = await response.json();
+      expect(result).toHaveProperty('images');
+      expect(Array.isArray(result.images)).toBe(true);
+      expect(result.images.length).toBe(1);
+      expect(result.images[0]).toMatch(/^\d+-new-image\.jpg$/);
+    });
+
+    it('should return 200 OK when adding an image to a product with existing images', async () => {
+      const testUser = await createTestUser('password123', 'Test User 34', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'Add Image Store 2',
+          domain: 'add-image-store2.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      const [product] = await db
+        .insert(products)
+        .values({
+          name: 'Product with Images',
+          price: 99.99,
+          images: ['existing-image.jpg'],
+          quantity: 10,
+          storeId: store.id,
+          creatorId: testUser.user.id,
+        })
+        .returning();
+
+      const formData = new FormData();
+      const jpegHeader = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+      const image = new File([jpegHeader], 'new-image.jpg', { type: 'image/jpeg' });
+      formData.append('file', image);
+
+      const response = await app.request(`/api/dashboard/stores/${store.id}/products/${product.id}/images`, {
+        method: 'POST',
+        headers: {
+          ...createAuthHeader(testUser.session.token),
+        },
+        body: formData,
+      });
+
+      expect(response.status).toBe(200);
+      const result = await response.json();
+      expect(result).toHaveProperty('images');
+      expect(Array.isArray(result.images)).toBe(true);
+      expect(result.images.length).toBe(2);
+      expect(result.images).toContain('existing-image.jpg');
+    });
+
+    it('should return 422 Unprocessable Entity for invalid image format', async () => {
+      const testUser = await createTestUser('password123', 'Test User Image Format', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'Invalid Format Store',
+          domain: 'invalid-format-store.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      const [product] = await db
+        .insert(products)
+        .values({
+          name: 'Product for Invalid Format',
+          price: 99.99,
+          images: [],
+          quantity: 10,
+          storeId: store.id,
+          creatorId: testUser.user.id,
+        })
+        .returning();
+
+      const formData = new FormData();
+      // Create a file with invalid content (not a valid image)
+      const invalidContent = Buffer.from('not a valid image content');
+      const invalidFile = new File([invalidContent], 'test.txt', { type: 'text/plain' });
+      formData.append('file', invalidFile);
+
+      const response = await app.request(`/api/dashboard/stores/${store.id}/products/${product.id}/images`, {
+        method: 'POST',
+        headers: {
+          ...createAuthHeader(testUser.session.token),
+        },
+        body: formData,
+      });
+
+      expect(response.status).toBe(422);
+    });
+
+    it('should return 422 Unprocessable Entity when image exceeds 10MB', async () => {
+      const testUser = await createTestUser('password123', 'Test User Large Image', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'Large Image Store',
+          domain: 'large-image-store.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      const [product] = await db
+        .insert(products)
+        .values({
+          name: 'Product for Large Image',
+          price: 99.99,
+          images: [],
+          quantity: 10,
+          storeId: store.id,
+          creatorId: testUser.user.id,
+        })
+        .returning();
+
+      const formData = new FormData();
+      // Create a file larger than 10MB (10 * 1024 * 1024 + 1 bytes)
+      const largeContent = Buffer.alloc(10 * 1024 * 1024 + 1, 0);
+      // Add JPEG header to make it look like an image
+      largeContent[0] = 0xff;
+      largeContent[1] = 0xd8;
+      largeContent[2] = 0xff;
+      largeContent[3] = 0xe0;
+      const largeFile = new File([largeContent], 'large-image.jpg', { type: 'image/jpeg' });
+      formData.append('file', largeFile);
+
+      const response = await app.request(`/api/dashboard/stores/${store.id}/products/${product.id}/images`, {
+        method: 'POST',
+        headers: {
+          ...createAuthHeader(testUser.session.token),
+        },
+        body: formData,
+      });
+
+      expect(response.status).toBe(422);
+    });
+
+    it('should return 422 Unprocessable Entity when file is missing', async () => {
+      const testUser = await createTestUser('password123', 'Test User Missing File', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'Missing File Store',
+          domain: 'missing-file-store.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      const [product] = await db
+        .insert(products)
+        .values({
+          name: 'Product for Missing File',
+          price: 99.99,
+          images: [],
+          quantity: 10,
+          storeId: store.id,
+          creatorId: testUser.user.id,
+        })
+        .returning();
+
+      const formData = new FormData();
+      // Don't append any file
+
+      const response = await app.request(`/api/dashboard/stores/${store.id}/products/${product.id}/images`, {
+        method: 'POST',
+        headers: {
+          ...createAuthHeader(testUser.session.token),
+        },
+        body: formData,
+      });
+
+      expect(response.status).toBe(422);
+    });
+
+    it('should accept PNG images', async () => {
+      const testUser = await createTestUser('password123', 'Test User PNG Image', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'PNG Image Store',
+          domain: 'png-image-store.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      const [product] = await db
+        .insert(products)
+        .values({
+          name: 'Product for PNG',
+          price: 99.99,
+          images: [],
+          quantity: 10,
+          storeId: store.id,
+          creatorId: testUser.user.id,
+        })
+        .returning();
+
+      const formData = new FormData();
+      // Minimal valid PNG: signature + IHDR chunk
+      const pngData = Buffer.from([
+        // PNG signature
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+        // IHDR chunk length (13 bytes)
+        0x00, 0x00, 0x00, 0x0d,
+        // IHDR chunk type
+        0x49, 0x48, 0x44, 0x52,
+        // Width (1 pixel)
+        0x00, 0x00, 0x00, 0x01,
+        // Height (1 pixel)
+        0x00, 0x00, 0x00, 0x01,
+        // Bit depth, color type, compression, filter, interlace
+        0x08, 0x02, 0x00, 0x00, 0x00,
+        // IHDR CRC
+        0x90, 0x77, 0x53, 0xde,
+      ]);
+      const pngImage = new File([pngData], 'image.png', { type: 'image/png' });
+      formData.append('file', pngImage);
+
+      const response = await app.request(`/api/dashboard/stores/${store.id}/products/${product.id}/images`, {
+        method: 'POST',
+        headers: {
+          ...createAuthHeader(testUser.session.token),
+        },
+        body: formData,
+      });
+
+      expect(response.status).toBe(200);
+      const result = await response.json();
+      expect(result).toHaveProperty('images');
+      expect(Array.isArray(result.images)).toBe(true);
+      expect(result.images.length).toBe(1);
+      expect(result.images[0]).toMatch(/^\d+-image\.png$/);
+    });
+
+    it('should return 401 Unauthorized when not authenticated', async () => {
+      const testUser = await createTestUser('password123', 'Test User 36', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'Unauthorized Image Store',
+          domain: 'unauthorized-image-store.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      const [product] = await db
+        .insert(products)
+        .values({
+          name: 'Product',
+          price: 99.99,
+          images: [],
+          quantity: 10,
+          storeId: store.id,
+          creatorId: testUser.user.id,
+        })
+        .returning();
+
+      const formData = new FormData();
+      const jpegHeader = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+      const image = new File([jpegHeader], 'image.jpg', { type: 'image/jpeg' });
+      formData.append('file', image);
+
+      const response = await app.request(`/api/dashboard/stores/${store.id}/products/${product.id}/images`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      expect(response.status).toBe(401);
+    });
+
+    it('should return 404 Not Found for non-existent product', async () => {
+      const testUser = await createTestUser('password123', 'Test User 37', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'Non-existent Product Image Store',
+          domain: 'non-existent-product-image-store.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      const nonExistentId = '00000000-0000-0000-0000-000000000000';
+
+      const formData = new FormData();
+      const jpegHeader = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+      const image = new File([jpegHeader], 'image.jpg', { type: 'image/jpeg' });
+      formData.append('file', image);
+
+      const response = await app.request(`/api/dashboard/stores/${store.id}/products/${nonExistentId}/images`, {
+        method: 'POST',
+        headers: {
+          ...createAuthHeader(testUser.session.token),
+        },
+        body: formData,
+      });
+
+      expect(response.status).toBe(404);
+    });
+
+    it('should accept WEBP images', async () => {
+      const testUser = await createTestUser('password123', 'Test User 38', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'WEBP Image Store',
+          domain: 'webp-image-store2.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      const [product] = await db
+        .insert(products)
+        .values({
+          name: 'Product for WEBP',
+          price: 99.99,
+          images: [],
+          quantity: 10,
+          storeId: store.id,
+          creatorId: testUser.user.id,
+        })
+        .returning();
+
+      const formData = new FormData();
+      const webpHeader = Buffer.from([
+        0x52,
+        0x49,
+        0x46,
+        0x46, // RIFF
+        0x00,
+        0x00,
+        0x00,
+        0x00, // Size (placeholder)
+        0x57,
+        0x45,
+        0x42,
+        0x50, // WEBP
+      ]);
+      const webpImage = new File([webpHeader], 'image.webp', { type: 'image/webp' });
+      formData.append('file', webpImage);
+
+      const response = await app.request(`/api/dashboard/stores/${store.id}/products/${product.id}/images`, {
+        method: 'POST',
+        headers: {
+          ...createAuthHeader(testUser.session.token),
+        },
+        body: formData,
+      });
+
+      expect(response.status).toBe(200);
+      const result = await response.json();
+      expect(result).toHaveProperty('images');
+      expect(Array.isArray(result.images)).toBe(true);
+      expect(result.images.length).toBe(1);
+      expect(result.images[0]).toMatch(/^\d+-image\.webp$/);
+    });
+  });
+
+  describe('DELETE /api/dashboard/stores/{storeId}/products/{productId}/images', () => {
+    it('should return 200 OK when removing an image from a product', async () => {
+      const testUser = await createTestUser('password123', 'Test User 39', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'Remove Image Store',
+          domain: 'remove-image-store.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      const [product] = await db
+        .insert(products)
+        .values({
+          name: 'Product with Images',
+          price: 99.99,
+          images: ['http://example.com/image1.jpg', 'http://example.com/image2.jpg'],
+          quantity: 10,
+          storeId: store.id,
+          creatorId: testUser.user.id,
+        })
+        .returning();
+
+      const response = await app.request(`/api/dashboard/stores/${store.id}/products/${product.id}/images`, {
+        method: 'DELETE',
+        headers: {
+          ...createAuthHeader(testUser.session.token),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          url: 'http://example.com/image1.jpg',
+        }),
+      });
+
+      expect(response.status).toBe(200);
+      const result = await response.json();
+      expect(result).toHaveProperty('images');
+      expect(Array.isArray(result.images)).toBe(true);
+      expect(result.images.length).toBe(1);
+      expect(result.images).not.toContain('http://example.com/image1.jpg');
+      expect(result.images).toContain('http://example.com/image2.jpg');
+    });
+
+    it('should return 401 Unauthorized when not authenticated', async () => {
+      const testUser = await createTestUser('password123', 'Test User 40', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'Unauthorized Remove Image Store',
+          domain: 'unauthorized-remove-image-store.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      const [product] = await db
+        .insert(products)
+        .values({
+          name: 'Product',
+          price: 99.99,
+          images: ['http://example.com/image.jpg'],
+          quantity: 10,
+          storeId: store.id,
+          creatorId: testUser.user.id,
+        })
+        .returning();
+
+      const response = await app.request(`/api/dashboard/stores/${store.id}/products/${product.id}/images`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          url: 'http://example.com/image.jpg',
+        }),
+      });
+
+      expect(response.status).toBe(401);
+    });
+
+    it('should return 404 Not Found for non-existent product', async () => {
+      const testUser = await createTestUser('password123', 'Test User 41', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'Non-existent Product Remove Image Store',
+          domain: 'non-existent-product-remove-image-store.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      const nonExistentId = '00000000-0000-0000-0000-000000000000';
+
+      const response = await app.request(`/api/dashboard/stores/${store.id}/products/${nonExistentId}/images`, {
+        method: 'DELETE',
+        headers: {
+          ...createAuthHeader(testUser.session.token),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          url: 'http://example.com/image.jpg',
+        }),
+      });
+
+      expect(response.status).toBe(404);
+    });
+
+    it('should return 422 Unprocessable Entity when url is missing', async () => {
+      const testUser = await createTestUser('password123', 'Test User 42', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'Missing URL Store',
+          domain: 'missing-url-store.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      const [product] = await db
+        .insert(products)
+        .values({
+          name: 'Product',
+          price: 99.99,
+          images: ['http://example.com/image.jpg'],
+          quantity: 10,
+          storeId: store.id,
+          creatorId: testUser.user.id,
+        })
+        .returning();
+
+      const response = await app.request(`/api/dashboard/stores/${store.id}/products/${product.id}/images`, {
+        method: 'DELETE',
+        headers: {
+          ...createAuthHeader(testUser.session.token),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({}),
+      });
+
+      expect(response.status).toBe(422);
     });
   });
 });
