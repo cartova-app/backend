@@ -60,9 +60,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      
-      - name: Generate Prisma Modules
-        run: pnpm prisma generate
 
       - name: Run formatter
         run: pnpm format
