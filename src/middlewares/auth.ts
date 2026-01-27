@@ -1,8 +1,9 @@
+import { HttpForbidden, HttpNotFound, HttpUnauthorized, HttpUnprocessableEntity } from '@httpx/exception';
 import type { Session, User } from 'better-auth';
 import type { Member, Organization } from 'better-auth/plugins';
 import { createMiddleware } from 'hono/factory';
-import { HTTPException } from 'hono/http-exception';
 import { auth } from '../lib/auth.js';
+import { StoreIdParamsSchema } from '../schemas/stores.js';
 import { getStoreById } from '../services/stores.js';
 
 type Role = 'owner' | 'admin' | 'member';
@@ -30,7 +31,7 @@ export const sessionMiddleware = createMiddleware(async (c, next) => {
 
 export const requiresSignedInUser = createMiddleware(async (c, next) => {
   if (!c.user) {
-    throw new HTTPException(401, { message: 'Unauthorized' });
+    throw new HttpUnauthorized();
   }
 
   return next();
@@ -38,27 +39,27 @@ export const requiresSignedInUser = createMiddleware(async (c, next) => {
 
 export const requiresActiveOrganization = createMiddleware(async (c, next) => {
   if (!c.organizationId) {
-    throw new HTTPException(403, { message: 'Forbidden' });
+    throw new HttpForbidden();
   }
 
   return next();
 });
 
 export const requiresStoreAccess = createMiddleware(async (c, next) => {
-  const storeId = c.req.param('storeId');
+  const { storeId } = StoreIdParamsSchema.parse(c.req.param());
 
   if (!storeId) {
-    throw new HTTPException(400, { message: 'storeId parameter is required' });
+    throw new HttpUnprocessableEntity({ message: 'storeId parameter is required' });
   }
 
   if (!c.organizationId) {
-    throw new HTTPException(403, { message: 'Organization context is required' });
+    throw new HttpForbidden({ message: 'Organization context is required' });
   }
 
-  const store = await getStoreById(storeId, c.organizationId);
+  const store = await getStoreById(c.organizationId, storeId);
 
   if (!store) {
-    throw new HTTPException(404, { message: 'Store not found' });
+    throw new HttpNotFound({ message: 'Store not found' });
   }
 
   return next();
@@ -67,7 +68,7 @@ export const requiresStoreAccess = createMiddleware(async (c, next) => {
 export const requiresRoles = (roles: Role[]) =>
   createMiddleware(async (c, next) => {
     if (!c.membership || !roles.includes(c.membership.role as Role)) {
-      throw new HTTPException(403, { message: 'Forbidden' });
+      throw new HttpForbidden();
     }
 
     return next();

@@ -1,80 +1,91 @@
-import { OpenAPIHono } from '@hono/zod-openapi';
-import { HTTPException } from 'hono/http-exception';
-import { validateImage } from '../../../lib/filemanager.js';
+import { HttpNotFound } from '@httpx/exception';
+import { Hono } from 'hono';
+import { validateImage } from '../../../lib/file-type.js';
 import { requiresStoreAccess } from '../../../middlewares/auth.js';
 import {
+  addImageToProduct,
   createProduct,
   deleteProduct,
   getAllProducts,
   getProductById,
+  removeImageFromProduct,
   updateProduct,
 } from '../../../services/products.js';
+import { saveImageToStorage } from '../../../services/storage.js';
 import {
+  addProductImageRoute,
   createProductRoute,
   deleteProductRoute,
   getAllProductsRoute,
   getProductByIdRoute,
+  removeProductImageRoute,
   updateProductRoute,
 } from './config.js';
 
-const router = new OpenAPIHono();
+const router = new Hono();
 
 router.use(requiresStoreAccess);
 
 // TODO: implement response schema for pagination
-router.openapi(getAllProductsRoute, async (c) => {
+router.get('/', ...getAllProductsRoute, async (c) => {
   const { storeId } = c.req.valid('param');
   const products = await getAllProducts(storeId, c.req.valid('query'));
-  return c.jsonWithMeta<typeof getAllProductsRoute>(products);
+  return c.json(products);
 });
 
-router.openapi(getProductByIdRoute, async (c) => {
-  const { storeId, id } = c.req.valid('param');
+router.get('/:productId', ...getProductByIdRoute, async (c) => {
+  const { storeId, productId } = c.req.valid('param');
 
-  const product = await getProductById(storeId, id);
+  const product = await getProductById(storeId, productId);
   if (!product) {
-    throw new HTTPException(404, { message: 'Product not found' });
+    throw new HttpNotFound('Product not found');
   }
 
-  return c.jsonWithMeta<typeof getProductByIdRoute>(product);
+  return c.json(product);
 });
 
-router.openapi(createProductRoute, async (c) => {
+router.post('/', ...createProductRoute, async (c) => {
   const { storeId } = c.req.valid('param');
-  const body = c.req.valid('form');
-
-  if (body.addedImages && !Array.isArray(body.addedImages)) {
-    body.addedImages = [body.addedImages];
-  }
-
-  if (Array.isArray(body.addedImages)) {
-    await Promise.all(body.addedImages.map(async (image) => await validateImage(image)));
-  }
+  const body = c.req.valid('json');
 
   const newProduct = await createProduct(body, c.user!.id, storeId);
-  return c.jsonWithMeta<typeof createProductRoute>(newProduct, 201);
+  return c.json(newProduct, 201);
 });
 
-router.openapi(updateProductRoute, async (c) => {
-  const { storeId, id } = c.req.valid('param');
-  const body = c.req.valid('form');
+router.put('/:productId', ...updateProductRoute, async (c) => {
+  const { storeId, productId } = c.req.valid('param');
+  const body = c.req.valid('json');
 
-  if (body.addedImages && !Array.isArray(body.addedImages)) {
-    body.addedImages = [body.addedImages];
-  }
-
-  if (Array.isArray(body.addedImages)) {
-    await Promise.all(body.addedImages.map(async (image) => await validateImage(image)));
-  }
-
-  const updatedProduct = await updateProduct(storeId, id, body);
-  return c.jsonWithMeta<typeof updateProductRoute>(updatedProduct, 201);
+  const updatedProduct = await updateProduct(storeId, productId, body);
+  return c.json(updatedProduct);
 });
 
-router.openapi(deleteProductRoute, async (c) => {
-  const { storeId, id } = c.req.valid('param');
-  const deletedProduct = await deleteProduct(storeId, id);
-  return c.jsonWithMeta<typeof deleteProductRoute>(deletedProduct);
+router.post('/:productId/images', ...addProductImageRoute, async (c) => {
+  const { storeId, productId } = c.req.valid('param');
+  const { file } = c.req.valid('form');
+
+  await validateImage(file);
+
+  const fileName = await saveImageToStorage(file);
+
+  const updatedProduct = await addImageToProduct(storeId, productId, fileName);
+  return c.json(updatedProduct);
+});
+
+router.delete('/:productId/images', ...removeProductImageRoute, async (c) => {
+  const { storeId, productId } = c.req.valid('param');
+
+  const { url } = c.req.valid('json');
+
+  const updatedProduct = await removeImageFromProduct(storeId, productId, url);
+
+  return c.json(updatedProduct);
+});
+
+router.delete('/:productId', ...deleteProductRoute, async (c) => {
+  const { storeId, productId } = c.req.valid('param');
+  const deletedProduct = await deleteProduct(storeId, productId);
+  return c.json(deletedProduct);
 });
 
 export default router;

@@ -52,6 +52,11 @@ jobs:
         with:
           version: 9
 
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -60,9 +65,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      
-      - name: Generate Prisma Modules
-        run: pnpm prisma generate
 
       - name: Run formatter
         run: pnpm format

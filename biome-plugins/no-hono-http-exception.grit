@@ -1,0 +1,4 @@
+`import { $imports } from 'hono/http-exception'` where {
+  $imports <: contains `HTTPException`,
+  register_diagnostic(span=$imports, message="Do not use Hono's `HTTPException`. Use the corresponding class from '@httpx/exception' instead (e.g., HttpNotFound, HttpUnauthorized, HttpForbidden, HttpBadRequest, HttpConflict, HttpUnprocessableEntity).")
+}

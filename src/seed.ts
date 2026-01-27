@@ -1,5 +1,6 @@
-import { auth } from '../src/lib/auth.js';
-import { prisma } from '../src/lib/prisma.js';
+import { auth } from './lib/auth.js';
+import { db } from './lib/db.js';
+import { organizations } from './models/auth.js';
 
 const { user: root } = await auth.api.signUpEmail({
   body: {
@@ -9,17 +10,24 @@ const { user: root } = await auth.api.signUpEmail({
   },
 });
 
-const org = await prisma.organization.create({
-  data: {
+const [org] = await db
+  .insert(organizations)
+  .values({
+    id: crypto.randomUUID(),
     name: 'Cartova',
     slug: 'cartova',
-  },
-});
+    createdAt: new Date(),
+  })
+  .returning();
+
+if (!org) {
+  throw new Error('Failed to create organization');
+}
 
 await auth.api.addMember({
   body: {
     userId: root.id,
-    organizationId: org.id,
+    organizationId: org!.id,
     role: 'admin',
   },
 });
@@ -94,7 +102,7 @@ for (const userData of users) {
   await auth.api.addMember({
     body: {
       userId: user.id,
-      organizationId: org.id,
+      organizationId: org!.id,
       role: 'admin',
     },
   });

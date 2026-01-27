@@ -1,5 +1,5 @@
-import { OpenAPIHono } from '@hono/zod-openapi';
-import { HTTPException } from 'hono/http-exception';
+import { HttpConflict, HttpNotFound } from '@httpx/exception';
+import { Hono } from 'hono';
 import { requiresActiveOrganization, requiresSignedInUser } from '../../../middlewares/auth.js';
 import {
   createStore,
@@ -18,48 +18,48 @@ import {
   updateStoreRoute,
 } from './config.js';
 
-const router = new OpenAPIHono().basePath('/api/dashboard/stores');
+const router = new Hono();
 
 router.use(requiresSignedInUser, requiresActiveOrganization);
 
-router.openapi(getOrganizationStoresRoute, async (c) => {
+router.get('/', ...getOrganizationStoresRoute, async (c) => {
   const stores = await getAllStores(c.organizationId!, c.req.valid('query'));
-  return c.jsonWithMeta<typeof getOrganizationStoresRoute>(stores);
+  return c.json(stores);
 });
 
-router.openapi(getStoreByIdRoute, async (c) => {
-  const { id } = c.req.valid('param');
-  const store = await getStoreById(id, c.organizationId!);
-  if (!store) throw new HTTPException(404, { message: 'Store not found' });
-  return c.jsonWithMeta<typeof getStoreByIdRoute>(store);
+router.get('/:storeId', ...getStoreByIdRoute, async (c) => {
+  const { storeId } = c.req.valid('param');
+  const store = await getStoreById(c.organizationId!, storeId);
+  if (!store) throw new HttpNotFound('Store not found');
+  return c.json(store);
 });
 
-router.openapi(createStoreRoute, async (c) => {
+router.post('/', ...createStoreRoute, async (c) => {
   const { domain } = c.req.valid('json');
 
   if (domain) {
-    const existingStore = await getStoreByDomain(domain, c.organizationId!);
-    if (existingStore) throw new HTTPException(400, { message: 'Store with this domain already exists' });
+    const existingStore = await getStoreByDomain(c.organizationId!, domain);
+    if (existingStore) throw new HttpConflict('Store with this domain already exists');
   }
 
   const store = await createStore(c.req.valid('json'), c.organizationId!);
-  return c.jsonWithMeta<typeof createStoreRoute>(store, 201);
+  return c.json(store, 201);
 });
 
-router.openapi(updateStoreRoute, async (c) => {
-  const { id } = c.req.valid('param');
-  const store = await getStoreById(id, c.organizationId!);
-  if (!store) throw new HTTPException(404, { message: 'Store not found' });
-  const updatedStore = await updateStore(id, c.req.valid('json'), c.organizationId!);
-  return c.jsonWithMeta<typeof updateStoreRoute>(updatedStore);
+router.put('/:storeId', ...updateStoreRoute, async (c) => {
+  const { storeId } = c.req.valid('param');
+  const store = await getStoreById(c.organizationId!, storeId);
+  if (!store) throw new HttpNotFound('Store not found');
+  const updatedStore = await updateStore(c.organizationId!, storeId, c.req.valid('json'));
+  return c.json(updatedStore);
 });
 
-router.openapi(deleteStoreRoute, async (c) => {
-  const { id } = c.req.valid('param');
-  const store = await getStoreById(id, c.organizationId!);
-  if (!store) throw new HTTPException(404, { message: 'Store not found' });
-  const deletedStore = await deleteStore(id, c.organizationId!);
-  return c.jsonWithMeta<typeof deleteStoreRoute>(deletedStore);
+router.delete('/:storeId', ...deleteStoreRoute, async (c) => {
+  const { storeId } = c.req.valid('param');
+  const store = await getStoreById(c.organizationId!, storeId);
+  if (!store) throw new HttpNotFound('Store not found');
+  const deletedStore = await deleteStore(c.organizationId!, storeId);
+  return c.json(deletedStore);
 });
 
 router.route('/:storeId/products', productsRoutes);

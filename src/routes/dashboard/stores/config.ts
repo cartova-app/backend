@@ -1,134 +1,100 @@
-import { createRoute } from '@hono/zod-openapi';
-import { StoreSchema } from '../../../generated/zod/schemas/index.js';
+import { describeRoute, resolver } from 'hono-openapi';
 import { requiresRoles } from '../../../middlewares/auth.js';
-import { createApiResponseSchema } from '../../../schemas/response.js';
+import { validate } from '../../../middlewares/validate.js';
+import { paginatedResultSchema } from '../../../schemas/pagination.js';
 import {
   StoreCreateSchema,
-  StoreIdSchema,
-  StoresArraySchema,
+  StoreIdParamsSchema,
+  StoreSchema,
   StoresQuerySchema,
   StoreUpdateSchema,
 } from '../../../schemas/stores.js';
 
-export const getOrganizationStoresRoute = createRoute({
-  method: 'get',
-  path: '/',
-  tags: ['Stores'],
-  summary: 'Get all stores for the organization',
-  description: 'Retrieve the complete list of stores for the organization.',
-  request: {
-    query: StoresQuerySchema,
-  },
-  responses: {
-    200: {
-      description: 'List of all stores',
-      content: {
-        'application/json': {
-          schema: createApiResponseSchema(StoresArraySchema),
+export const getOrganizationStoresRoute = [
+  describeRoute({
+    tags: ['Stores'],
+    summary: 'Get all stores for the organization',
+    description: 'Retrieve the complete list of stores for the organization.',
+    responses: {
+      200: {
+        description: 'List of all stores',
+        content: {
+          'application/json': { schema: resolver(paginatedResultSchema(StoreSchema)) },
         },
       },
     },
-  },
-});
+  }),
+  validate('query', StoresQuerySchema),
+] as const;
 
-export const getStoreByIdRoute = createRoute({
-  method: 'get',
-  path: '/{id}',
-  tags: ['Stores'],
-  summary: 'Get a store by ID',
-  description: 'Retrieve a store by its ID.',
-  request: {
-    params: StoreIdSchema,
-  },
-  responses: {
-    200: {
-      description: 'Store details',
-      content: {
-        'application/json': {
-          schema: createApiResponseSchema(StoreSchema),
+export const getStoreByIdRoute = [
+  describeRoute({
+    tags: ['Stores'],
+    summary: 'Get a store by ID',
+    description: 'Retrieve a store by its ID.',
+    responses: {
+      200: {
+        description: 'Store details',
+        content: {
+          'application/json': { schema: resolver(StoreSchema) },
         },
       },
     },
-  },
-});
+  }),
+  validate('param', StoreIdParamsSchema),
+] as const;
 
-export const createStoreRoute = createRoute({
-  middleware: [requiresRoles(['admin', 'owner'])],
-  method: 'post',
-  path: '/',
-  tags: ['Stores'],
-  summary: 'Create a new store',
-  description: 'Create a new store.',
-  request: {
-    body: {
-      content: {
-        'application/json': {
-          schema: StoreCreateSchema,
-        },
-      },
-      required: true,
-    },
-  },
-  responses: {
-    201: {
-      description: 'Store created successfully',
-      content: {
-        'application/json': {
-          schema: createApiResponseSchema(StoreSchema),
+export const createStoreRoute = [
+  describeRoute({
+    tags: ['Stores'],
+    summary: 'Create a new store',
+    description: 'Create a new store.',
+    responses: {
+      201: {
+        description: 'Store created successfully',
+        content: {
+          'application/json': { schema: resolver(StoreSchema) },
         },
       },
     },
-  },
-});
+  }),
+  requiresRoles(['admin', 'owner']),
+  validate('json', StoreCreateSchema),
+] as const;
 
-export const updateStoreRoute = createRoute({
-  middleware: [requiresRoles(['admin', 'owner'])],
-  method: 'put',
-  path: '/{id}',
-  tags: ['Stores'],
-  summary: 'Update a store',
-  description: 'Update a store.',
-  request: {
-    params: StoreIdSchema,
-    body: {
-      content: {
-        'application/json': {
-          schema: StoreUpdateSchema,
-        },
-      },
-      required: true,
-    },
-  },
-  responses: {
-    200: {
-      description: 'Store updated successfully',
-      content: {
-        'application/json': {
-          schema: createApiResponseSchema(StoreSchema),
+export const updateStoreRoute = [
+  describeRoute({
+    tags: ['Stores'],
+    summary: 'Update a store',
+    description: 'Update a store.',
+    responses: {
+      200: {
+        description: 'Store updated successfully',
+        content: {
+          'application/json': { schema: resolver(StoreSchema) },
         },
       },
     },
-  },
-});
+  }),
+  requiresRoles(['admin', 'owner']),
+  validate('param', StoreIdParamsSchema),
+  validate('json', StoreUpdateSchema),
+] as const;
 
-export const deleteStoreRoute = createRoute({
-  middleware: [requiresRoles(['admin', 'owner'])],
-  method: 'delete',
-  path: '/{id}',
-  tags: ['Stores'],
-  summary: 'Delete a store',
-  description: 'Delete a store.',
-  request: {
-    params: StoreIdSchema,
-  },
-  responses: {
-    200: {
-      description: 'Store deleted successfully',
-      content: {
-        'application/json': {
-          schema: createApiResponseSchema(StoreSchema),
+export const deleteStoreRoute = [
+  describeRoute({
+    tags: ['Stores'],
+    summary: 'Delete a store',
+    description: 'Delete a store.',
+    responses: {
+      200: {
+        description: 'Store deleted successfully',
+        content: {
+          'application/json': { schema: resolver(StoreSchema) },
         },
       },
     },
-  },
-});
+  }),
+  requiresRoles(['admin', 'owner']),
+  validate('param', StoreIdParamsSchema),
+] as const;

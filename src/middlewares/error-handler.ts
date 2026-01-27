@@ -1,16 +1,14 @@
+import { HttpNotFound, isHttpException } from '@httpx/exception';
 import type { ErrorHandler, NotFoundHandler } from 'hono';
-import { fromError } from '../utils/errors.js';
+import env from '../env.js';
+import { errorResponse, fromError } from '../utils/errors.js';
 
 export const notFoundHandler: NotFoundHandler = (c) => {
-  return c.errorWithMeta({
-    name: 'NotFoundError',
-    message: 'Resource not found',
-    statusCode: 404,
-    code: 'NOT_FOUND',
-  });
+  return errorResponse(c, new HttpNotFound());
 };
 
 export const errorHandler: ErrorHandler = (err, c) => {
-  console.error(err);
-  return c.errorWithMeta(fromError(err));
+  if (env.NODE_ENV === 'development' || !isHttpException(err)) console.error(err);
+  const exception = fromError(err);
+  return errorResponse(c, exception);
 };

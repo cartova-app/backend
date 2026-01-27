@@ -1,52 +1,65 @@
-import type { StoreWhereInput } from '../generated/prisma/models.js';
-import { prisma } from '../lib/prisma.js';
+import { HttpNotFound } from '@httpx/exception';
+import { and, eq } from 'drizzle-orm';
+import { db } from '../lib/db.js';
+import { stores } from '../models/index.js';
 import type { StoreCreate, StoresQuery, StoreUpdate } from '../schemas/stores.js';
+import { CollectionQuery } from '../utils/collections.js';
 
-export const getAllStores = async (organizationId: string, query: StoresQuery) => {
-  const { page = 1, limit = 10, sort = 'asc', sortBy, q } = query;
-  const where: StoreWhereInput = { organizationId };
-  if (q) {
-    where.OR = [
-      { name: { contains: q, mode: 'insensitive' } },
-      { description: { contains: q, mode: 'insensitive' } },
-      { domain: { contains: q, mode: 'insensitive' } },
-    ];
-  }
+export const getAllStores = async (organizationId: string, queryObject: StoresQuery) => {
+  const { q, page = 1, limit = 10, sort = 'asc', sortBy = 'createdAt' } = queryObject;
 
-  const skip = (Number(page) - 1) * Number(limit);
-  const take = Number(limit);
-  const orderBy = sortBy ? { [sortBy]: sort } : undefined;
-  const [stores, total] = await Promise.all([
-    prisma.store.findMany({ where, skip, take, orderBy }),
-    prisma.store.count({ where }),
-  ]);
+  const query = new CollectionQuery(db.select().from(stores).$dynamic());
 
-  // TODO: refactor pagination response
-  return {
-    stores,
-    page,
-    total,
-    lastPage: Math.ceil(total / Number(limit)),
-  };
+  return query
+    .filter(stores.organizationId, organizationId)
+    .search([stores.name, stores.description, stores.domain], q)
+    .order(stores[sortBy], sort)
+    .getPaginatedResult({ page, limit });
 };
 
-export const getStoreById = async (id: string, organizationId: string) => {
-  return await prisma.store.findUnique({ where: { id, organizationId } });
+export const getStoreById = async (organizationId: string, storeId: string) => {
+  return db.query.stores.findFirst({
+    where: and(eq(stores.organizationId, organizationId), eq(stores.id, storeId)),
+  });
 };
 
-export const getStoreByDomain = async (domain: string, organizationId: string) => {
-  return await prisma.store.findUnique({ where: { domain, organizationId } });
+export const getStoreByDomain = async (organizationId: string, domain: string) => {
+  return db.query.stores.findFirst({
+    where: and(eq(stores.organizationId, organizationId), eq(stores.domain, domain)),
+  });
 };
 
-// TODO: handle database errors formatting
-export const createStore = async (data: StoreCreate, organizationId: string) => {
-  return await prisma.store.create({ data: { ...data, organizationId } });
+export const createStore = async (storeData: StoreCreate, organizationId: string) => {
+  const [store] = await db
+    .insert(stores)
+    .values({ ...storeData, organizationId })
+    .returning();
+
+  return store;
 };
 
-export const updateStore = async (id: string, data: StoreUpdate, organizationId: string) => {
-  return await prisma.store.update({ where: { id, organizationId }, data });
+export const updateStore = async (organizationId: string, storeId: string, updateData: StoreUpdate) => {
+  const store = await getStoreById(organizationId, storeId);
+
+  if (!store) throw new HttpNotFound('Store not found');
+
+  const [updatedStore] = await db
+    .update(stores)
+    .set(updateData)
+    .where(and(eq(stores.organizationId, organizationId), eq(stores.id, storeId)))
+    .returning();
+
+  return updatedStore;
 };
 
-export const deleteStore = async (id: string, organizationId: string) => {
-  return await prisma.store.delete({ where: { id, organizationId } });
+export const deleteStore = async (organizationId: string, storeId: string) => {
+  const store = await getStoreById(organizationId, storeId);
+  if (!store) throw new HttpNotFound('Store not found');
+
+  const [deletedStore] = await db
+    .delete(stores)
+    .where(and(eq(stores.organizationId, organizationId), eq(stores.id, storeId)))
+    .returning();
+
+  return deletedStore;
 };

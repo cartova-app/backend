@@ -1,5 +1,7 @@
+import { eq } from 'drizzle-orm';
 import { auth } from '../../src/lib/auth.js';
-import { getPrismaClient } from './database.js';
+import { organizations, sessions } from '../../src/models/auth.js';
+import { getDatabase } from './database.js';
 
 export interface TestUser {
   user: {
@@ -21,17 +23,13 @@ export interface TestUser {
   };
 }
 
-/**
- * Create a test user with organization and membership
- */
 export async function createTestUser(
   password: string,
   name: string,
   role: 'admin' | 'owner' | 'member' = 'member',
 ): Promise<TestUser> {
-  const prisma = getPrismaClient();
+  const db = getDatabase();
 
-  // Generate a random email
   const randomId = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
   const email = `test-${randomId}@example.com`;
 
@@ -43,17 +41,17 @@ export async function createTestUser(
     },
   });
 
-  // Create organization with unique slug
-  // Note: better-auth doesn't provide createOrganization API, so we use Prisma directly
   const uniqueSlug = `${name.toLowerCase().replace(/\s+/g, '-')}-org-${Date.now()}`;
-  const organization = await prisma.organization.create({
-    data: {
+  const [organization] = await db
+    .insert(organizations)
+    .values({
+      id: crypto.randomUUID(),
       name: `${name}'s Organization`,
       slug: uniqueSlug,
-    },
-  });
+      createdAt: new Date(),
+    })
+    .returning();
 
-  // Add user as member using better-auth API
   await auth.api.addMember({
     body: {
       userId: user.id,
@@ -62,7 +60,6 @@ export async function createTestUser(
     },
   });
 
-  // Create session using better-auth API
   const signInResponse = await auth.api.signInEmail({
     body: {
       email,
@@ -76,33 +73,18 @@ export async function createTestUser(
 
   const sessionToken = signInResponse.token;
 
-  // Get the session from the database using the token
-  // Note: better-auth doesn't provide a direct API to get session by token
-  const session = await prisma.session.findUnique({
-    where: { token: sessionToken },
-  });
+  const [session] = await db.select().from(sessions).where(eq(sessions.token, sessionToken));
 
   if (!session) {
     throw new Error('Failed to find session');
   }
 
-  // Set active organization in session
-  // Note: better-auth organization plugin doesn't provide switchOrganization API for server-side use
-  // We need to update the session directly to set the active organization
-  await prisma.session.update({
-    where: { id: session.id },
-    data: { activeOrganizationId: organization.id },
-  });
+  await db.update(sessions).set({ activeOrganizationId: organization.id }).where(eq(sessions.id, session.id));
 
-  // Get membership using better-auth API
-  // Create mock headers with the session token to get active member
-  // This must be called after setting activeOrganizationId in the session
   const mockHeaders = new Headers();
   mockHeaders.set('Authorization', `Bearer ${sessionToken}`);
 
-  const membership = await auth.api.getActiveMember({
-    headers: mockHeaders,
-  });
+  const membership = await auth.api.getActiveMember({ headers: mockHeaders });
 
   if (!membership) {
     throw new Error('Failed to get membership');

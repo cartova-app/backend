@@ -1,62 +1,57 @@
-import { HTTPException } from 'hono/http-exception';
+import {
+  type HttpErrorStatusCode,
+  HttpException,
+  HttpUnprocessableEntity,
+  type HttpValidationIssue,
+  isHttpException,
+} from '@httpx/exception';
+import type { Context } from 'hono';
+import { HTTPException as HonoHttpException } from 'hono/http-exception';
 import { ZodError } from 'zod';
-import env from '../env.js';
-import type { ApiError } from '../schemas/response.js';
 
-/**
- * Extracts error information from different error types
- */
-export function fromError(err: Error): ApiError {
-  // Handle HTTPException from Hono
-  if (err instanceof HTTPException) {
-    return {
-      name: err.name,
-      message: err.message,
-      statusCode: err.status,
-      code: 'HTTP_EXCEPTION',
-      details: err.getResponse(),
-    };
+export function errorResponse(c: Context, err: HttpException) {
+  const formattedError = {
+    name: err.name,
+    message: err.message,
+    statusCode: err.statusCode,
+    code: err.code,
+    errorId: err.errorId,
+    method: c.req.method as 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' | 'OPTIONS' | 'HEAD',
+    url: c.req.url,
+    issues: (err as HttpUnprocessableEntity).issues,
+    cause: undefined,
+    stack: undefined,
+  } satisfies HttpException | HttpUnprocessableEntity;
+  return c.json(formattedError as unknown, err.statusCode as HttpErrorStatusCode);
+}
+
+export function fromValidationIssues(issues: HttpValidationIssue[]): HttpException {
+  return new HttpUnprocessableEntity({
+    message: 'Validation Error',
+    issues,
+  });
+}
+
+export function fromError(err: Error): HttpException {
+  if (isHttpException(err)) {
+    return err;
   }
 
-  // Handle Zod validation errors (from OpenAPIHono)
+  if (err instanceof HonoHttpException) {
+    return new HttpException(err.status, { message: err.message, cause: err });
+  }
+
   if (err instanceof ZodError) {
-    return {
-      name: 'ValidationError',
-      message: 'Validation error',
-      statusCode: 400,
-      code: 'VALIDATION_ERROR',
-      details: err.issues.map((e) => ({
-        path: e.path.join('.'),
-        message: e.message,
-        code: e.code,
-      })),
-    };
+    return new HttpUnprocessableEntity({
+      message: 'Validation Error',
+      cause: err,
+      issues: err.issues as HttpValidationIssue[],
+    });
   }
 
-  // Handle custom ApiError
-  if ('statusCode' in err && (err as ApiError).statusCode) {
-    const apiError = err as ApiError;
-    return {
-      name: apiError.name,
-      message: apiError.message,
-      statusCode: apiError.statusCode ?? 500,
-      code: apiError.code || 'API_ERROR',
-      details: apiError.details,
-    };
+  if (err instanceof Error) {
+    return new HttpException(500, { message: err.message, cause: err });
   }
 
-  // Handle unexpected errors
-  const isDevelopment = env.NODE_ENV !== 'production';
-  return {
-    name: isDevelopment ? err.name : 'InternalServerError',
-    message: isDevelopment ? err.message : 'Internal server error',
-    statusCode: 500,
-    code: 'INTERNAL_SERVER_ERROR',
-    details: isDevelopment
-      ? {
-          stack: err.stack,
-          name: err.name,
-        }
-      : undefined,
-  };
+  return new HttpException(500, { message: 'Unknown error occurred' });
 }

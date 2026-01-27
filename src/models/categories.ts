@@ -1,0 +1,39 @@
+import { relations } from 'drizzle-orm';
+import { boolean, type PgColumn, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import { users } from './auth.js';
+import { productCategories } from './product-categories.js';
+import { stores } from './stores.js';
+
+export const categories = pgTable('categories', {
+  id: uuid().primaryKey().defaultRandom(),
+  name: text().notNull(),
+  slug: text().notNull().unique(),
+  description: text(),
+  icon: text(),
+  visible: boolean().notNull().default(true),
+  isMain: boolean().notNull().default(false),
+  storeId: uuid()
+    .notNull()
+    .references(() => stores.id),
+  creatorId: text()
+    .notNull()
+    .references(() => users.id),
+  parentId: uuid().references((): PgColumn => categories.id),
+});
+
+export const categoryRelations = relations(categories, ({ one, many }) => ({
+  store: one(stores, {
+    fields: [categories.storeId],
+    references: [stores.id],
+  }),
+  creator: one(users, {
+    fields: [categories.creatorId],
+    references: [users.id],
+  }),
+  parent: one(categories, {
+    fields: [categories.parentId],
+    references: [categories.id],
+  }),
+  subCategories: many(categories),
+  productCategories: many(productCategories),
+}));
