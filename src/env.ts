@@ -9,5 +9,6 @@ export default z
     SENDER_EMAIL_ADDRESS: z.email().endsWith('@cartova.dev'),
     CLIENT_URL: z.url(),
     EXCHANGE_RATE_API_KEY: z.string(),
+    OLLAMA_API_KEY: z.string().optional(),
   })
   .parse(process.env);

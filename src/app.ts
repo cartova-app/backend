@@ -6,6 +6,7 @@ import { auth } from './lib/auth.js';
 import { sessionMiddleware } from './middlewares/auth.js';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler.js';
 import { logger } from './middlewares/logger.js';
+import chatbotRoutes from './routes/dashboard/chatbot/router.js';
 import storesRoutes from './routes/dashboard/stores/router.js';
 
 const app = new Hono();
@@ -14,6 +15,9 @@ app.use(
   '*',
   cors({
     origin: (origin) => {
+      if (origin === 'http://localhost:3001') {
+        return origin;
+      }
       // Allow localhost:5173 for client app (vite)
       if (origin === 'http://localhost:5173') {
         return origin;
@@ -95,5 +99,6 @@ app.on(['POST', 'GET'], '/api/auth/*', (c) => auth.handler(c.req.raw));
 app.use('*', sessionMiddleware);
 
 app.route('/api/dashboard/stores', storesRoutes);
+app.route('/api/dashboard/chatbot', chatbotRoutes);
 
 export default app;
