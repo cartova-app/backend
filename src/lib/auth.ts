@@ -19,6 +19,8 @@ export const auth = betterAuth({
     },
   },
 
+  trustedOrigins: [env.CLIENT_URL, 'http://localhost:5173'],
+
   plugins: [
     openAPI(),
     bearer(),
