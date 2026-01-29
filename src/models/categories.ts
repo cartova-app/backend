@@ -1,5 +1,5 @@
 import { relations } from 'drizzle-orm';
-import { boolean, type PgColumn, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import { boolean, type PgColumn, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { users } from './auth.js';
 import { productCategories } from './product-categories.js';
 import { stores } from './stores.js';
@@ -12,6 +12,11 @@ export const categories = pgTable('categories', {
   icon: text(),
   visible: boolean().notNull().default(true),
   isMain: boolean().notNull().default(false),
+  createdAt: timestamp().defaultNow().notNull(),
+  updatedAt: timestamp()
+    .defaultNow()
+    .$onUpdateFn(() => new Date())
+    .notNull(),
   storeId: uuid()
     .notNull()
     .references(() => stores.id),

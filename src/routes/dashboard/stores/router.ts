@@ -9,6 +9,7 @@ import {
   getStoreById,
   updateStore,
 } from '../../../services/stores.js';
+import categoriesRoutes from '../categories/router.js';
 import productsRoutes from '../products/router.js';
 import {
   createStoreRoute,
@@ -62,6 +63,7 @@ router.delete('/:storeId', ...deleteStoreRoute, async (c) => {
   return c.json(deletedStore);
 });
 
+router.route('/:storeId/categories', categoriesRoutes);
 router.route('/:storeId/products', productsRoutes);
 
 export default router;
