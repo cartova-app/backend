@@ -1345,6 +1345,182 @@ describe('Dashboard Categories API', () => {
     });
   });
 
+  describe('GET /api/dashboard/stores/{storeId}/categories/is-name-available', () => {
+    it('should return true when category name is available', async () => {
+      const testUser = await createTestUser('password123', 'Test User Name Available', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'Test Store',
+          domain: 'test-store-name-available.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      const response = await app.request(`/api/dashboard/stores/${store.id}/categories/is-name-available?name=Available Category`, {
+        method: 'GET',
+        headers: createAuthHeader(testUser.session.token),
+      });
+
+      expect(response.status).toBe(200);
+      const result = await response.json();
+      expect(result).toBe(true);
+    });
+
+    it('should return false when category name is not available', async () => {
+      const testUser = await createTestUser('password123', 'Test User Name Not Available', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'Test Store',
+          domain: 'test-store-name-not-available.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      await db.insert(categories).values({
+        name: 'Existing Category',
+        slug: 'existing-category',
+        description: 'This category already exists',
+        storeId: store.id,
+        creatorId: testUser.user.id,
+      });
+
+      const response = await app.request(`/api/dashboard/stores/${store.id}/categories/is-name-available?name=Existing Category`, {
+        method: 'GET',
+        headers: createAuthHeader(testUser.session.token),
+      });
+
+      expect(response.status).toBe(200);
+      const result = await response.json();
+      expect(result).toBe(false);
+    });
+
+    it('should return true when category exists in different store', async () => {
+      const testUser = await createTestUser('password123', 'Test User Cross Store', 'admin');
+
+      const [store1] = await db
+        .insert(stores)
+        .values({
+          name: 'Store 1',
+          domain: 'store1-name-check.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      const [store2] = await db
+        .insert(stores)
+        .values({
+          name: 'Store 2',
+          domain: 'store2-name-check.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      // Create category in store1
+      await db.insert(categories).values({
+        name: 'Shared Category',
+        slug: 'shared-category',
+        description: 'Category in store 1',
+        storeId: store1.id,
+        creatorId: testUser.user.id,
+      });
+
+      // Check availability in store2 (should be available since it's a different store)
+      const response = await app.request(`/api/dashboard/stores/${store2.id}/categories/is-name-available?name=Shared Category`, {
+        method: 'GET',
+        headers: createAuthHeader(testUser.session.token),
+      });
+
+      expect(response.status).toBe(200);
+      const result = await response.json();
+      expect(result).toBe(true);
+    });
+
+    it('should return 401 Unauthorized when not authenticated', async () => {
+      const testUser = await createTestUser('password123', 'Test User Unauthorized Name', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'Test Store',
+          domain: 'test-store-unauthorized-name.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      const response = await app.request(`/api/dashboard/stores/${store.id}/categories/is-name-available?name=test-category`, {
+        method: 'GET',
+      });
+
+      expect(response.status).toBe(401);
+    });
+
+    it('should return 422 when name query parameter is missing', async () => {
+      const testUser = await createTestUser('password123', 'Test User Missing Name', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'Test Store',
+          domain: 'test-store-missing-name.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      const response = await app.request(`/api/dashboard/stores/${store.id}/categories/is-name-available`, {
+        method: 'GET',
+        headers: createAuthHeader(testUser.session.token),
+      });
+
+      expect(response.status).toBe(422);
+    });
+
+    it('should return 422 when name query parameter is too short', async () => {
+      const testUser = await createTestUser('password123', 'Test User Short Name', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'Test Store',
+          domain: 'test-store-short-name.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      const response = await app.request(`/api/dashboard/stores/${store.id}/categories/is-name-available?name=a`, {
+        method: 'GET',
+        headers: createAuthHeader(testUser.session.token),
+      });
+
+      expect(response.status).toBe(422);
+    });
+
+    it('should return true when checking empty store', async () => {
+      const testUser = await createTestUser('password123', 'Test User Empty Store', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'Empty Store',
+          domain: 'empty-store-name-check.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      const response = await app.request(`/api/dashboard/stores/${store.id}/categories/is-name-available?name=Any Category Name`, {
+        method: 'GET',
+        headers: createAuthHeader(testUser.session.token),
+      });
+
+      expect(response.status).toBe(200);
+      const result = await response.json();
+      expect(result).toBe(true);
+    });
+  });
+
   describe('End-to-end category flow', () => {
     it('should complete full CRUD cycle for a category', async () => {
       const testUser = await createTestUser('password123', 'Test User E2E', 'admin');

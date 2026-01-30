@@ -1,5 +1,6 @@
 import { HttpNotFound } from '@httpx/exception';
 import { Hono } from 'hono';
+import slugify from 'slug';
 import { validateImage } from '../../../lib/file-type.js';
 import { requiresStoreAccess } from '../../../middlewares/auth.js';
 import {
@@ -26,6 +27,7 @@ import {
   getAllCategoriesRoute,
   getCategoryByIdRoute,
   getCategoryBySlugRoute,
+  isCategoryNameAvailableRoute,
   updateCategoryBySlugRoute,
   updateCategoryIconBySlugRoute,
   updateCategoryIconRoute,
@@ -93,6 +95,13 @@ router.delete('/slug/:categorySlug', ...deleteCategoryBySlugRoute, async (c) => 
   const { storeId, categorySlug } = c.req.valid('param');
   const deletedCategory = await deleteCategoryBySlug(storeId, categorySlug);
   return c.json(deletedCategory);
+});
+
+router.get('/is-name-available', ...isCategoryNameAvailableRoute, async (c) => {
+  const { storeId } = c.req.valid('param');
+  const { name } = c.req.valid('query');
+  const category = await getCategoryBySlug(storeId, slugify(name));
+  return c.json(!category);
 });
 
 // ID-based routes

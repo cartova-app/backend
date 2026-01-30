@@ -1,4 +1,5 @@
 import { describeRoute, resolver } from 'hono-openapi';
+import z from 'zod';
 import { validate } from '../../../middlewares/validate.js';
 import {
   CategoryCreateSchema,
@@ -222,4 +223,22 @@ export const deleteCategoryBySlugRoute = [
     },
   }),
   validate('param', CategorySlugParamsSchema),
+] as const;
+
+export const isCategoryNameAvailableRoute = [
+  describeRoute({
+    tags: ['Categories'],
+    summary: 'Check if category name is available',
+    description: 'Check if a category name is available in the store.',
+    responses: {
+      200: {
+        description: 'Category name is available',
+        content: {
+          'application/json': { schema: resolver(z.boolean()) },
+        },
+      },
+    },
+  }),
+  validate('param', StoreIdParamsSchema),
+  validate('query', z.object({ name: z.string().min(2, 'Name is required') })),
 ] as const;
