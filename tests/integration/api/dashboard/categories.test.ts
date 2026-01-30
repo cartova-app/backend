@@ -1358,10 +1358,13 @@ describe('Dashboard Categories API', () => {
         })
         .returning();
 
-      const response = await app.request(`/api/dashboard/stores/${store.id}/categories/is-name-available?name=Available Category`, {
-        method: 'GET',
-        headers: createAuthHeader(testUser.session.token),
-      });
+      const response = await app.request(
+        `/api/dashboard/stores/${store.id}/categories/is-name-available?name=Available Category`,
+        {
+          method: 'GET',
+          headers: createAuthHeader(testUser.session.token),
+        },
+      );
 
       expect(response.status).toBe(200);
       const result = await response.json();
@@ -1388,10 +1391,13 @@ describe('Dashboard Categories API', () => {
         creatorId: testUser.user.id,
       });
 
-      const response = await app.request(`/api/dashboard/stores/${store.id}/categories/is-name-available?name=Existing Category`, {
-        method: 'GET',
-        headers: createAuthHeader(testUser.session.token),
-      });
+      const response = await app.request(
+        `/api/dashboard/stores/${store.id}/categories/is-name-available?name=Existing Category`,
+        {
+          method: 'GET',
+          headers: createAuthHeader(testUser.session.token),
+        },
+      );
 
       expect(response.status).toBe(200);
       const result = await response.json();
@@ -1429,10 +1435,13 @@ describe('Dashboard Categories API', () => {
       });
 
       // Check availability in store2 (should be available since it's a different store)
-      const response = await app.request(`/api/dashboard/stores/${store2.id}/categories/is-name-available?name=Shared Category`, {
-        method: 'GET',
-        headers: createAuthHeader(testUser.session.token),
-      });
+      const response = await app.request(
+        `/api/dashboard/stores/${store2.id}/categories/is-name-available?name=Shared Category`,
+        {
+          method: 'GET',
+          headers: createAuthHeader(testUser.session.token),
+        },
+      );
 
       expect(response.status).toBe(200);
       const result = await response.json();
@@ -1451,9 +1460,12 @@ describe('Dashboard Categories API', () => {
         })
         .returning();
 
-      const response = await app.request(`/api/dashboard/stores/${store.id}/categories/is-name-available?name=test-category`, {
-        method: 'GET',
-      });
+      const response = await app.request(
+        `/api/dashboard/stores/${store.id}/categories/is-name-available?name=test-category`,
+        {
+          method: 'GET',
+        },
+      );
 
       expect(response.status).toBe(401);
     });
@@ -1510,10 +1522,13 @@ describe('Dashboard Categories API', () => {
         })
         .returning();
 
-      const response = await app.request(`/api/dashboard/stores/${store.id}/categories/is-name-available?name=Any Category Name`, {
-        method: 'GET',
-        headers: createAuthHeader(testUser.session.token),
-      });
+      const response = await app.request(
+        `/api/dashboard/stores/${store.id}/categories/is-name-available?name=Any Category Name`,
+        {
+          method: 'GET',
+          headers: createAuthHeader(testUser.session.token),
+        },
+      );
 
       expect(response.status).toBe(200);
       const result = await response.json();
