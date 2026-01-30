@@ -11,10 +11,9 @@ export const CategorySchema = createSelectSchema(categories, {
 
 export const CategoryCreateSchema = z.object({
   name: z.string().min(2, 'Name is required'),
-  description: z.string(),
-  icon: z.string(),
-  visible: z.boolean().optional(),
-  isMain: z.boolean().optional(),
+  description: z.string().optional(),
+  visible: z.boolean().default(true),
+  isMain: z.boolean().default(false),
 });
 
 export const CategoryUpdateSchema = CategoryCreateSchema.partial();

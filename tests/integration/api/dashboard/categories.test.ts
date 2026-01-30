@@ -325,7 +325,6 @@ describe('Dashboard Categories API', () => {
       const categoryData = {
         name: 'Home & Garden',
         description: 'Home improvement and gardening supplies',
-        icon: 'home-icon.png',
       };
 
       const response = await app.request(`/api/dashboard/stores/${store.id}/categories`, {
@@ -343,7 +342,6 @@ describe('Dashboard Categories API', () => {
       expect(result).toHaveProperty('name', categoryData.name);
       expect(result).toHaveProperty('slug', 'home-garden');
       expect(result).toHaveProperty('description', categoryData.description);
-      expect(result).toHaveProperty('icon', categoryData.icon);
       expect(result).toHaveProperty('storeId', store.id);
       expect(result).toHaveProperty('creatorId', testUser.user.id);
     });
@@ -363,7 +361,6 @@ describe('Dashboard Categories API', () => {
       const categoryData = {
         name: 'Toys & Games!!!',
         description: 'Fun for all ages',
-        icon: 'toys.png',
       };
 
       const response = await app.request(`/api/dashboard/stores/${store.id}/categories`, {
@@ -395,7 +392,6 @@ describe('Dashboard Categories API', () => {
       const categoryData = {
         name: 'Unauthorized Category',
         description: 'This should fail',
-        icon: 'icon.png',
       };
 
       const response = await app.request(`/api/dashboard/stores/${store.id}/categories`, {
@@ -452,7 +448,6 @@ describe('Dashboard Categories API', () => {
       const invalidData = {
         name: '',
         description: 'Empty name',
-        icon: 'icon.png',
       };
 
       const response = await app.request(`/api/dashboard/stores/${store.id}/categories`, {
@@ -465,6 +460,156 @@ describe('Dashboard Categories API', () => {
       });
 
       expect(response.status).toBe(422);
+    });
+
+    it('should return 409 Conflict when creating category with duplicate slug', async () => {
+      const testUser = await createTestUser('password123', 'Test User Duplicate Slug', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'Test Store',
+          domain: 'test-store-duplicate-slug.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      // Create first category
+      const firstCategoryData = {
+        name: 'Electronics',
+        description: 'First electronics category',
+      };
+
+      const firstResponse = await app.request(`/api/dashboard/stores/${store.id}/categories`, {
+        method: 'POST',
+        headers: {
+          ...createAuthHeader(testUser.session.token),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(firstCategoryData),
+      });
+
+      expect(firstResponse.status).toBe(201);
+      const firstResult = await firstResponse.json();
+      expect(firstResult).toHaveProperty('slug', 'electronics');
+
+      // Try to create second category with name that generates same slug
+      const secondCategoryData = {
+        name: 'Electronics',
+        description: 'Second electronics category',
+      };
+
+      const secondResponse = await app.request(`/api/dashboard/stores/${store.id}/categories`, {
+        method: 'POST',
+        headers: {
+          ...createAuthHeader(testUser.session.token),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(secondCategoryData),
+      });
+
+      expect(secondResponse.status).toBe(409);
+      const errorResult = await secondResponse.json();
+      expect(errorResult).toHaveProperty('message');
+      expect(errorResult.message).toContain('already exists');
+    });
+
+    it('should return 409 Conflict when creating category with name that generates duplicate slug (case insensitive)', async () => {
+      const testUser = await createTestUser('password123', 'Test User Duplicate Case', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'Test Store',
+          domain: 'test-store-duplicate-case.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      // Create first category
+      const firstCategoryData = {
+        name: 'Home & Garden',
+        description: 'First category',
+      };
+
+      const firstResponse = await app.request(`/api/dashboard/stores/${store.id}/categories`, {
+        method: 'POST',
+        headers: {
+          ...createAuthHeader(testUser.session.token),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(firstCategoryData),
+      });
+
+      expect(firstResponse.status).toBe(201);
+      const firstResult = await firstResponse.json();
+      expect(firstResult).toHaveProperty('slug', 'home-garden');
+
+      // Try to create second category with different case/spacing that generates same slug
+      const secondCategoryData = {
+        name: 'HOME & GARDEN',
+        description: 'Second category with different case',
+      };
+
+      const secondResponse = await app.request(`/api/dashboard/stores/${store.id}/categories`, {
+        method: 'POST',
+        headers: {
+          ...createAuthHeader(testUser.session.token),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(secondCategoryData),
+      });
+
+      expect(secondResponse.status).toBe(409);
+    });
+
+    it('should return 409 Conflict when creating category with name that generates duplicate slug (special characters)', async () => {
+      const testUser = await createTestUser('password123', 'Test User Duplicate Special', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'Test Store',
+          domain: 'test-store-duplicate-special.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      // Create first category
+      const firstCategoryData = {
+        name: 'Toys & Games',
+        description: 'First category',
+      };
+
+      const firstResponse = await app.request(`/api/dashboard/stores/${store.id}/categories`, {
+        method: 'POST',
+        headers: {
+          ...createAuthHeader(testUser.session.token),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(firstCategoryData),
+      });
+
+      expect(firstResponse.status).toBe(201);
+      const firstResult = await firstResponse.json();
+      expect(firstResult).toHaveProperty('slug', 'toys-games');
+
+      // Try to create second category with different special characters that generates same slug
+      const secondCategoryData = {
+        name: 'Toys!!! & Games!!!',
+        description: 'Second category with different special characters',
+      };
+
+      const secondResponse = await app.request(`/api/dashboard/stores/${store.id}/categories`, {
+        method: 'POST',
+        headers: {
+          ...createAuthHeader(testUser.session.token),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(secondCategoryData),
+      });
+
+      expect(secondResponse.status).toBe(409);
     });
   });
 
@@ -1223,7 +1368,6 @@ describe('Dashboard Categories API', () => {
         body: JSON.stringify({
           name: 'E2E Category',
           description: 'End to end test',
-          icon: 'e2e-icon.png',
         }),
       });
 

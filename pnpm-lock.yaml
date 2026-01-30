@@ -59,6 +59,9 @@ importers:
       resend:
         specifier: ^6.5.1
         version: 6.9.1(@react-email/render@2.0.4(react-dom@19.2.4(react@19.2.4))(react@19.2.4))
+      slug:
+        specifier: ^11.0.1
+        version: 11.0.1
       zod:
         specifier: ^4.1.12
         version: 4.3.6
@@ -75,6 +78,9 @@ importers:
       '@types/react':
         specifier: ^19.2.6
         version: 19.2.10
+      '@types/slug':
+        specifier: ^5.0.9
+        version: 5.0.9
       '@vitest/ui':
         specifier: 4.0.3
         version: 4.0.3(vitest@4.0.18)
@@ -1087,6 +1093,9 @@ packages:
   '@types/react@19.2.10':
     resolution: {integrity: sha512-WPigyYuGhgZ/cTPRXB2EwUw+XvsRA3GqHlsP4qteqrnnjDrApbS7MxcGr/hke5iUoeB7E/gQtrs9I37zAJ0Vjw==}
 
+  '@types/slug@5.0.9':
+    resolution: {integrity: sha512-6Yp8BSplP35Esa/wOG1wLNKiqXevpQTEF/RcL/NV6BBQaMmZh4YlDwCgrrFSoUE4xAGvnKd5c+lkQJmPrBAzfQ==}
+
   '@vercel/oidc@3.1.0':
     resolution: {integrity: sha512-Fw28YZpRnA3cAHHDlkt7xQHiJ0fcL+NRcIqsocZQUSmbzeIKRpwttJjik5ZGanXP+vlA4SbTg+AbA3bP363l+w==}
     engines: {node: '>= 20'}
@@ -1713,6 +1722,10 @@ packages:
   sirv@3.0.2:
     resolution: {integrity: sha512-2wcC/oGxHis/BoHkkPwldgiPSYcpZK3JU28WoMVv55yHJgcZ8rlXvuG9iZggz+sU1d4bRgIGASwyWqjxu3FM0g==}
     engines: {node: '>=18'}
+
+  slug@11.0.1:
+    resolution: {integrity: sha512-VrM060OM/E7rdLQSnp6JHrzFfJFmqQBp0+TMhZStnEB8PfNliaZ9UWYjTHGHLUFVJorZ8TjVd/aKvIxHWU2O7g==}
+    hasBin: true
 
   source-map-js@1.2.1:
     resolution: {integrity: sha512-UXWMKhLOwVKb728IUtQPXxfYU+usdybtUrK/8uGE8CQMvrhOpwvzDBwj0QhSL7MQc7vIsISBG8VQ8+IDQxpfQA==}
@@ -2513,6 +2526,8 @@ snapshots:
     dependencies:
       csstype: 3.2.3
 
+  '@types/slug@5.0.9': {}
+
   '@vercel/oidc@3.1.0': {}
 
   '@vitest/expect@4.0.18':
@@ -3079,6 +3094,8 @@ snapshots:
       '@polka/url': 1.0.0-next.29
       mrmime: 2.0.1
       totalist: 3.0.1
+
+  slug@11.0.1: {}
 
   source-map-js@1.2.1: {}
 

@@ -1,10 +1,10 @@
-import { HttpNotFound } from '@httpx/exception';
+import { HttpBadRequest, HttpConflict, HttpNotFound } from '@httpx/exception';
 import { and, eq } from 'drizzle-orm';
+import slugify from 'slug';
 import { db } from '../lib/db.js';
 import { categories } from '../models/index.js';
 import type { CategoryCreate, CategoryQuery, CategoryUpdate } from '../schemas/categories.js';
 import { CollectionQuery } from '../utils/collections.js';
-import { generateSlug } from '../utils/slug.js';
 
 export const getAllCategories = async (storeId: string, queryObject: CategoryQuery) => {
   const { q, page = 1, limit = 10, sort = 'asc', sortBy = 'createdAt' } = queryObject;
@@ -37,7 +37,12 @@ export const getCategoryBySlug = async (storeId: string, slug: string) => {
 };
 
 export const createCategory = async (categoryData: CategoryCreate, creatorId: string, storeId: string) => {
-  const slug = generateSlug(categoryData.name);
+  const slug = slugify(categoryData.name);
+
+  if (!slug) throw new HttpBadRequest('Invalid category name');
+
+  const existingCategory = await getCategoryBySlug(storeId, slug);
+  if (existingCategory) throw new HttpConflict('Category with this name already exists');
 
   const [category] = await db
     .insert(categories)
@@ -54,7 +59,10 @@ export const updateCategory = async (storeId: string, categoryId: string, update
 
   const dataToUpdate: CategoryUpdate & { slug?: string } = { ...updateData };
   if (updateData.name) {
-    dataToUpdate.slug = generateSlug(updateData.name);
+    dataToUpdate.slug = slugify(updateData.name);
+    const existingCategory = await getCategoryBySlug(storeId, dataToUpdate.slug);
+    if (existingCategory && existingCategory.id !== categoryId)
+      throw new HttpConflict('Category with this name already exists');
   }
 
   const [updatedCategory] = await db
@@ -73,7 +81,10 @@ export const updateCategoryBySlug = async (storeId: string, slug: string, update
 
   const dataToUpdate: CategoryUpdate & { slug?: string } = { ...updateData };
   if (updateData.name) {
-    dataToUpdate.slug = generateSlug(updateData.name);
+    dataToUpdate.slug = slugify(updateData.name);
+    const existingCategory = await getCategoryBySlug(storeId, dataToUpdate.slug);
+    if (existingCategory && existingCategory.id !== category.id)
+      throw new HttpConflict('Category with this name already exists');
   }
 
   const [updatedCategory] = await db
