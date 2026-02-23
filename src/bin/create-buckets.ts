@@ -1,5 +1,5 @@
 import { CreateBucketCommand, HeadBucketCommand } from '@aws-sdk/client-s3';
-import { client } from '../src/lib/storage.js';
+import { client } from '../lib/storage.js';
 
 const BUCKETS = ['product-images', 'category-icons', 'avatars'] as const;
 
