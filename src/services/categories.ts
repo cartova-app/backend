@@ -189,11 +189,7 @@ export const deleteCategoryBySlug = async (storeId: string, slug: string) => {
   return toCategoryDTO(deletedCategory!);
 };
 
-export const isCategoryNameAvailable = async (
-  storeId: string,
-  name: string,
-  excludeCategoryId?: string,
-) => {
+export const isCategoryNameAvailable = async (storeId: string, name: string, excludeCategoryId?: string) => {
   const slug = slugify(name);
   if (!slug) return false;
 
