@@ -44,7 +44,7 @@ jobs:
       EXCHANGE_RATE_API_KEY: ${{secrets.EXCHANGE_RATE_API_KEY}}
       RUSTFS_ACCESS_KEY_ID: "rustfsadmin"
       RUSTFS_SECRET_ACCESS_KEY: "rustfsadmin"
-      RUSTFS_ENDPOINT: "http://localhost:9000"
+      RUSTFS_ENDPOINT_URL: "http://localhost:9000"
 
     steps:
       - name: Checkout repository
