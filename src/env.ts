@@ -10,5 +10,8 @@ export default z
     CLIENT_URL: z.url(),
     EXCHANGE_RATE_API_KEY: z.string(),
     OLLAMA_API_KEY: z.string().optional(),
+    RUSTFS_ACCESS_KEY_ID: z.string(),
+    RUSTFS_SECRET_ACCESS_KEY: z.string(),
+    RUSTFS_ENDPOINT_URL: z.url(),
   })
   .parse(process.env);

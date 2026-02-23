@@ -1,6 +1,5 @@
 import { HttpNotFound } from '@httpx/exception';
 import { Hono } from 'hono';
-import slugify from 'slug';
 import { validateImage } from '../../../lib/file-type.js';
 import { requiresStoreAccess } from '../../../middlewares/auth.js';
 import {
@@ -12,12 +11,13 @@ import {
   getAllCategories,
   getCategoryById,
   getCategoryBySlug,
+  isCategoryNameAvailable,
   updateCategory,
   updateCategoryBySlug,
   updateCategoryIcon,
   updateCategoryIconBySlug,
 } from '../../../services/categories.js';
-import { saveImageToStorage } from '../../../services/storage.js';
+import { saveFile } from '../../../services/storage.js';
 import {
   createCategoryRoute,
   deleteCategoryBySlugRoute,
@@ -78,9 +78,9 @@ router.put('/slug/:categorySlug/icon', ...updateCategoryIconBySlugRoute, async (
 
   await validateImage(file);
 
-  const fileName = await saveImageToStorage(file);
+  const key = await saveFile('category-icons', file);
 
-  const updatedCategory = await updateCategoryIconBySlug(storeId, categorySlug, fileName);
+  const updatedCategory = await updateCategoryIconBySlug(storeId, categorySlug, key);
   return c.json(updatedCategory);
 });
 
@@ -100,8 +100,8 @@ router.delete('/slug/:categorySlug', ...deleteCategoryBySlugRoute, async (c) => 
 router.get('/is-name-available', ...isCategoryNameAvailableRoute, async (c) => {
   const { storeId } = c.req.valid('param');
   const { name } = c.req.valid('query');
-  const category = await getCategoryBySlug(storeId, slugify(name));
-  return c.json(!category);
+  const isAvailable = await isCategoryNameAvailable(storeId, name);
+  return c.json(isAvailable);
 });
 
 // ID-based routes
@@ -130,9 +130,9 @@ router.put('/:categoryId/icon', ...updateCategoryIconRoute, async (c) => {
 
   await validateImage(file);
 
-  const fileName = await saveImageToStorage(file);
+  const key = await saveFile('category-icons', file);
 
-  const updatedCategory = await updateCategoryIcon(storeId, categoryId, fileName);
+  const updatedCategory = await updateCategoryIcon(storeId, categoryId, key);
   return c.json(updatedCategory);
 });
 

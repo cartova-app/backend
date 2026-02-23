@@ -60,6 +60,8 @@ describe('Dashboard Products API', () => {
       expect(result.items[0]).toHaveProperty('price');
       expect(result.items[0]).toHaveProperty('images');
       expect(Array.isArray(result.items[0].images)).toBe(true);
+      expect(result.items[0].images[0]).toHaveProperty('key');
+      expect(result.items[0].images[0]).toHaveProperty('url');
       expect(result.meta).toHaveProperty('total');
       expect(result.meta).toHaveProperty('page');
       expect(result.meta).toHaveProperty('limit');
@@ -279,8 +281,8 @@ describe('Dashboard Products API', () => {
       expect(result).toHaveProperty('images');
       expect(Array.isArray(result.images)).toBe(true);
       expect(result.images.length).toBe(2);
-      expect(result.images).toContain('image1.jpg');
-      expect(result.images).toContain('image2.jpg');
+      expect(result.images.map((img: { key: string }) => img.key)).toContain('image1.jpg');
+      expect(result.images.map((img: { key: string }) => img.key)).toContain('image2.jpg');
     });
 
     it('should return 401 Unauthorized when not authenticated', async () => {
@@ -630,7 +632,7 @@ describe('Dashboard Products API', () => {
       // Original images should be preserved
       expect(result).toHaveProperty('images');
       expect(Array.isArray(result.images)).toBe(true);
-      expect(result.images).toContain('old-image.jpg');
+      expect(result.images.some((img: { key: string }) => img.key === 'old-image.jpg')).toBe(true);
     });
 
     it('should return 200 OK when partially updating a product', async () => {
@@ -1015,7 +1017,9 @@ describe('Dashboard Products API', () => {
       expect(result).toHaveProperty('images');
       expect(Array.isArray(result.images)).toBe(true);
       expect(result.images.length).toBe(1);
-      expect(result.images[0]).toMatch(/^\d+-new-image\.jpg$/);
+      expect(result.images[0]).toHaveProperty('key');
+      expect(result.images[0]).toHaveProperty('url');
+      expect(result.images[0].key).toMatch(/^\d+-new-image\.jpg$/);
     });
 
     it('should return 200 OK when adding an image to a product with existing images', async () => {
@@ -1060,7 +1064,7 @@ describe('Dashboard Products API', () => {
       expect(result).toHaveProperty('images');
       expect(Array.isArray(result.images)).toBe(true);
       expect(result.images.length).toBe(2);
-      expect(result.images).toContain('existing-image.jpg');
+      expect(result.images.some((img: { key: string }) => img.key === 'existing-image.jpg')).toBe(true);
     });
 
     it('should return 422 Unprocessable Entity for invalid image format', async () => {
@@ -1246,7 +1250,7 @@ describe('Dashboard Products API', () => {
       expect(result).toHaveProperty('images');
       expect(Array.isArray(result.images)).toBe(true);
       expect(result.images.length).toBe(1);
-      expect(result.images[0]).toMatch(/^\d+-image\.png$/);
+      expect(result.images[0].key).toMatch(/^\d+-image\.png$/);
     });
 
     it('should return 401 Unauthorized when not authenticated', async () => {
@@ -1371,7 +1375,7 @@ describe('Dashboard Products API', () => {
       expect(result).toHaveProperty('images');
       expect(Array.isArray(result.images)).toBe(true);
       expect(result.images.length).toBe(1);
-      expect(result.images[0]).toMatch(/^\d+-image\.webp$/);
+      expect(result.images[0].key).toMatch(/^\d+-image\.webp$/);
     });
   });
 
@@ -1393,7 +1397,7 @@ describe('Dashboard Products API', () => {
         .values({
           name: 'Product with Images',
           price: 99.99,
-          images: ['http://example.com/image1.jpg', 'http://example.com/image2.jpg'],
+          images: ['image1.jpg', 'image2.jpg'],
           quantity: 10,
           storeId: store.id,
           creatorId: testUser.user.id,
@@ -1407,7 +1411,7 @@ describe('Dashboard Products API', () => {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          url: 'http://example.com/image1.jpg',
+          imageKey: 'image1.jpg',
         }),
       });
 
@@ -1416,8 +1420,8 @@ describe('Dashboard Products API', () => {
       expect(result).toHaveProperty('images');
       expect(Array.isArray(result.images)).toBe(true);
       expect(result.images.length).toBe(1);
-      expect(result.images).not.toContain('http://example.com/image1.jpg');
-      expect(result.images).toContain('http://example.com/image2.jpg');
+      expect(result.images.some((img: { key: string }) => img.key === 'image1.jpg')).toBe(false);
+      expect(result.images.some((img: { key: string }) => img.key === 'image2.jpg')).toBe(true);
     });
 
     it('should return 401 Unauthorized when not authenticated', async () => {
@@ -1437,7 +1441,7 @@ describe('Dashboard Products API', () => {
         .values({
           name: 'Product',
           price: 99.99,
-          images: ['http://example.com/image.jpg'],
+          images: ['image.jpg'],
           quantity: 10,
           storeId: store.id,
           creatorId: testUser.user.id,
@@ -1450,7 +1454,7 @@ describe('Dashboard Products API', () => {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          url: 'http://example.com/image.jpg',
+          imageKey: 'image.jpg',
         }),
       });
 
@@ -1478,21 +1482,21 @@ describe('Dashboard Products API', () => {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          url: 'http://example.com/image.jpg',
+          imageKey: 'image.jpg',
         }),
       });
 
       expect(response.status).toBe(404);
     });
 
-    it('should return 422 Unprocessable Entity when url is missing', async () => {
+    it('should return 422 Unprocessable Entity when imageKey is missing', async () => {
       const testUser = await createTestUser('password123', 'Test User 42', 'admin');
 
       const [store] = await db
         .insert(stores)
         .values({
-          name: 'Missing URL Store',
-          domain: 'missing-url-store.example.com',
+          name: 'Missing imageKey Store',
+          domain: 'missing-imagekey-store.example.com',
           organizationId: testUser.organization.id,
         })
         .returning();
@@ -1502,7 +1506,7 @@ describe('Dashboard Products API', () => {
         .values({
           name: 'Product',
           price: 99.99,
-          images: ['http://example.com/image.jpg'],
+          images: ['image.jpg'],
           quantity: 10,
           storeId: store.id,
           creatorId: testUser.user.id,
