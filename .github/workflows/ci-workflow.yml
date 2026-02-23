@@ -35,11 +35,6 @@ jobs:
       s3:
         image: rustfs/rustfs:latest
         ports: ["9000:9000"]
-        options: >-
-          --health-cmd "curl -f http://localhost:9000 || exit 1"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
 
     env:
       DATABASE_URL: postgres://test_user:test_password@localhost:5432/test_db
