@@ -2,7 +2,7 @@ name: CI Workflow
 
 on:
   pull_request:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
 
 # Allow this workflow to push formatting commits back to the PR branch
@@ -32,6 +32,9 @@ jobs:
           --health-interval=5s
           --health-timeout=5s
           --health-retries=5
+      s3:
+        image: rustfs/rustfs:latest
+        ports: ["9000:9000"]
 
     env:
       DATABASE_URL: postgres://test_user:test_password@localhost:5432/test_db
@@ -39,6 +42,9 @@ jobs:
       CLIENT_URL: "https://dashboard.cartova.dev"
       RESEND_API_KEY: ${{secrets.RESEND_API_KEY}}
       EXCHANGE_RATE_API_KEY: ${{secrets.EXCHANGE_RATE_API_KEY}}
+      RUSTFS_ACCESS_KEY_ID: "rustfsadmin"
+      RUSTFS_SECRET_ACCESS_KEY: "rustfsadmin"
+      RUSTFS_ENDPOINT_URL: "http://localhost:9000"
 
     steps:
       - name: Checkout repository
@@ -82,6 +88,9 @@ jobs:
 
       - name: Run type checking
         run: pnpm check-types
+
+      - name: Create S3 buckets
+        run: pnpm create-buckets
 
       - name: Run tests
         run: pnpm test

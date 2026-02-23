@@ -3,8 +3,18 @@ import { and, asc, desc, eq, exists, inArray } from 'drizzle-orm';
 import { db } from '../lib/db.js';
 import { products } from '../models/index.js';
 import { productCategories } from '../models/product-categories.js';
+import type { Category } from '../schemas/categories.js';
 import type { ProductCreate, ProductQuery, ProductUpdate } from '../schemas/products.js';
 import { whereBuilder } from '../utils/where-builder.js';
+import { constructUrl } from './storage.js';
+
+const toProductDTO = <T extends { images: string[]; productCategories?: { category: unknown }[] }>(product: T) => {
+  return {
+    ...(product as Omit<T, 'images' | 'productCategories'>),
+    images: product.images.map((key) => ({ key, url: constructUrl('product-images', key) })),
+    categories: product.productCategories?.map((category) => category.category as Category),
+  };
+};
 
 export const getAllProducts = async (storeId: string, queryObject: ProductQuery) => {
   const { q, categories = [], page = 1, limit = 10, sort = 'asc', sortBy = 'createdAt' } = queryObject;
@@ -46,7 +56,7 @@ export const getAllProducts = async (storeId: string, queryObject: ProductQuery)
   const total = await db.$count(products, where);
 
   return {
-    items: result,
+    items: result.map(toProductDTO),
     meta: {
       total,
       page,
@@ -57,7 +67,7 @@ export const getAllProducts = async (storeId: string, queryObject: ProductQuery)
 };
 
 export const getProductById = async (storeId: string, productId: string) => {
-  return db.query.products.findFirst({
+  const product = await db.query.products.findFirst({
     where: and(eq(products.storeId, storeId), eq(products.id, productId)),
     with: {
       creator: true,
@@ -68,6 +78,10 @@ export const getProductById = async (storeId: string, productId: string) => {
       },
     },
   });
+
+  if (!product) throw new HttpNotFound('Product not found');
+
+  return toProductDTO(product);
 };
 
 export const createProduct = async (productData: ProductCreate, creatorId: string, storeId: string) => {
@@ -87,7 +101,7 @@ export const createProduct = async (productData: ProductCreate, creatorId: strin
     );
   }
 
-  return product;
+  return toProductDTO(product!);
 };
 
 export const updateProduct = async (storeId: string, productId: string, updateData: ProductUpdate) => {
@@ -113,27 +127,27 @@ export const updateProduct = async (storeId: string, productId: string, updateDa
       ));
   }
 
-  return updatedProduct;
+  return toProductDTO(updatedProduct!);
 };
 
-export const addImageToProduct = async (storeId: string, productId: string, imageUrl: string) => {
+export const addImageToProduct = async (storeId: string, productId: string, imageKey: string) => {
   const product = await getProductById(storeId, productId);
   if (!product) throw new HttpNotFound('Product not found');
 
   const [updatedProduct] = await db
     .update(products)
-    .set({ images: [...product.images, imageUrl] })
+    .set({ images: [...product.images.map((image) => image.key), imageKey] })
     .where(and(eq(products.storeId, storeId), eq(products.id, productId)))
     .returning();
 
-  return updatedProduct;
+  return toProductDTO(updatedProduct!);
 };
 
-export const removeImageFromProduct = async (storeId: string, productId: string, imageUrl: string) => {
+export const removeImageFromProduct = async (storeId: string, productId: string, imageKey: string) => {
   const product = await getProductById(storeId, productId);
   if (!product) throw new HttpNotFound('Product not found');
 
-  const updatedImages = product.images.filter((url) => url !== imageUrl);
+  const updatedImages = product.images.map((image) => image.key).filter((key) => key !== imageKey);
 
   const [updatedProduct] = await db
     .update(products)
@@ -141,7 +155,7 @@ export const removeImageFromProduct = async (storeId: string, productId: string,
     .where(and(eq(products.storeId, storeId), eq(products.id, productId)))
     .returning();
 
-  return updatedProduct;
+  return toProductDTO(updatedProduct!);
 };
 
 export const deleteProduct = async (storeId: string, productId: string) => {
@@ -152,5 +166,5 @@ export const deleteProduct = async (storeId: string, productId: string) => {
     .where(and(eq(products.storeId, storeId), eq(products.id, productId)))
     .returning();
 
-  return deletedProduct;
+  return toProductDTO(deletedProduct!);
 };

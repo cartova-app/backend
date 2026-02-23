@@ -17,6 +17,7 @@
     "test": "dotenv -e .env.test -- vitest",
     "test:ui": "dotenv -e .env.test -- vitest --ui",
     "test:coverage": "dotenv -e .env.test -- vitest --coverage",
+    "create-buckets": "tsx src/bin/create-buckets.ts",
     "format": "biome format --write",
     "lint": "biome lint",
     "lint:fix": "biome lint --write"
@@ -27,6 +28,7 @@
   "type": "module",
   "dependencies": {
     "@ai-sdk/google": "^3.0.15",
+    "@aws-sdk/client-s3": "^3.995.0",
     "@hono/node-server": "^1.19.5",
     "@hono/standard-validator": "^0.2.2",
     "@httpx/exception": "^3.1.8",

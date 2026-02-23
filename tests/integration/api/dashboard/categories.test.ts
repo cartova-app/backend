@@ -1086,7 +1086,8 @@ describe('Dashboard Categories API', () => {
       const result = await response.json();
       expect(result).toHaveProperty('icon');
       expect(result.icon).not.toBeNull();
-      expect(typeof result.icon).toBe('string');
+      expect(result.icon).toHaveProperty('key');
+      expect(result.icon).toHaveProperty('url');
     });
 
     it('should return 404 Not Found when category does not exist', async () => {
@@ -1257,6 +1258,8 @@ describe('Dashboard Categories API', () => {
       const result = await response.json();
       expect(result).toHaveProperty('icon');
       expect(result.icon).not.toBeNull();
+      expect(result.icon).toHaveProperty('key');
+      expect(result.icon).toHaveProperty('url');
     });
 
     it('should return 404 Not Found when slug does not exist', async () => {

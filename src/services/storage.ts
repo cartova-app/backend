@@ -1,13 +1,26 @@
-import { writeFile } from 'node:fs/promises';
-import path from 'node:path';
+import { PutObjectCommand } from '@aws-sdk/client-s3';
+import { client } from '../lib/storage.js';
+import env from '../env.js';
 
-export const saveImageToStorage = async (file: File) => {
-  const arrayBuffer = await file.arrayBuffer();
-  const buffer = Buffer.from(arrayBuffer);
+export type Bucket = 'product-images' | 'category-icons' | 'avatars';
 
-  const fileName = `${Date.now()}-${file.name}`;
-  const uploadPath = path.join('images', fileName);
-  await writeFile(uploadPath, buffer);
+export const saveFile = async (bucket: Bucket, file: File) => {
+  const buffer = Buffer.from(await file.arrayBuffer());
 
-  return fileName;
+  const key = `${Date.now()}-${file.name}`;
+
+  const command = new PutObjectCommand({
+    Bucket: bucket,
+    Key: key,
+    Body: buffer,
+    ContentType: file.type,
+  });
+
+  await client.send(command);
+
+  return key;
+};
+
+export const constructUrl = (bucket: Bucket, key: string) => {
+  return `${env.RUSTFS_ENDPOINT_URL}/${bucket}/${key}`;
 };

@@ -1,6 +1,7 @@
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { products } from '../models/products.js';
+import type { Category } from './categories.js';
 import { paginationQuerySchema } from './pagination.js';
 import { StoreIdParamsSchema } from './stores.js';
 
@@ -34,7 +35,7 @@ export const ProductQuerySchema = z
   })
   .extend(paginationQuerySchema.shape);
 
-export const RemoveImageSchema = z.object({ url: z.url() });
+export const RemoveImageSchema = z.object({ imageKey: z.string() });
 
 export type Product = z.infer<typeof ProductSchema>;
 export type ProductCreate = z.infer<typeof ProductCreateSchema>;

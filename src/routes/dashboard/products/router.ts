@@ -11,7 +11,7 @@ import {
   removeImageFromProduct,
   updateProduct,
 } from '../../../services/products.js';
-import { saveImageToStorage } from '../../../services/storage.js';
+import { saveFile } from '../../../services/storage.js';
 import {
   addProductImageRoute,
   createProductRoute,
@@ -66,18 +66,18 @@ router.post('/:productId/images', ...addProductImageRoute, async (c) => {
 
   await validateImage(file);
 
-  const fileName = await saveImageToStorage(file);
+  const key = await saveFile('product-images', file);
 
-  const updatedProduct = await addImageToProduct(storeId, productId, fileName);
+  const updatedProduct = await addImageToProduct(storeId, productId, key);
   return c.json(updatedProduct);
 });
 
 router.delete('/:productId/images', ...removeProductImageRoute, async (c) => {
   const { storeId, productId } = c.req.valid('param');
 
-  const { url } = c.req.valid('json');
+  const { imageKey } = c.req.valid('json');
 
-  const updatedProduct = await removeImageFromProduct(storeId, productId, url);
+  const updatedProduct = await removeImageFromProduct(storeId, productId, imageKey);
 
   return c.json(updatedProduct);
 });
