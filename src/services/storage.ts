@@ -1,6 +1,6 @@
 import { PutObjectCommand } from '@aws-sdk/client-s3';
-import { client } from '../lib/storage.js';
 import env from '../env.js';
+import { client } from '../lib/storage.js';
 
 export type Bucket = 'product-images' | 'category-icons' | 'avatars';
 
@@ -22,5 +22,6 @@ export const saveFile = async (bucket: Bucket, file: File) => {
 };
 
 export const constructUrl = (bucket: Bucket, key: string) => {
-  return `${env.RUSTFS_ENDPOINT_URL}/${bucket}/${key}`;
+  const encodedKey = encodeURIComponent(key);
+  return `${env.RUSTFS_ENDPOINT_URL}/${bucket}/${encodedKey}`;
 };
