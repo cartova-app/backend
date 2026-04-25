@@ -1,10 +1,9 @@
-import ForgotPasswordEmail from '../emails/forgotPassword.js';
 import type { OrganizationInvitationEmailProps } from '../emails/organizationInvitation.js';
-import OrganizationInvitationEmail from '../emails/organizationInvitation.js';
 import env from '../env.js';
 import { resend } from '../lib/resend.js';
 
 export const sendForgotPasswordEmail = async (username: string, userEmail: string, resetUrl: string) => {
+  const { default: ForgotPasswordEmail } = await import('../emails/forgotPassword.js');
   await resend.emails.send({
     from: env.SENDER_EMAIL_ADDRESS,
     to: userEmail,
@@ -14,6 +13,7 @@ export const sendForgotPasswordEmail = async (username: string, userEmail: strin
 };
 
 export const sendOrganizationInvitationEmail = async (data: OrganizationInvitationEmailProps) => {
+  const { default: OrganizationInvitationEmail } = await import('../emails/organizationInvitation.js');
   await resend.emails.send({
     from: env.SENDER_EMAIL_ADDRESS,
     to: data.email,

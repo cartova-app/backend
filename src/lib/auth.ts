@@ -1,7 +1,8 @@
+import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { betterAuth } from 'better-auth';
-import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { bearer, openAPI, organization } from 'better-auth/plugins';
 import env from '../env.js';
+import * as schema from '../models/index.js';
 import { sendForgotPasswordEmail, sendOrganizationInvitationEmail } from '../services/emails.js';
 import { db } from './db.js';
 
@@ -10,6 +11,16 @@ export const auth = betterAuth({
     provider: 'pg',
     usePlural: true,
     camelCase: true,
+    schema: {
+      ...schema,
+      user: schema.users,
+      session: schema.sessions,
+      account: schema.accounts,
+      verification: schema.verifications,
+      organization: schema.organizations,
+      member: schema.members,
+      invitation: schema.invitations,
+    },
   }),
 
   emailAndPassword: {

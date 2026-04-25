@@ -1,6 +1,8 @@
-import { auth } from './lib/auth.js';
-import { db } from './lib/db.js';
-import { organizations } from './models/auth.js';
+import { auth } from '../lib/auth.js';
+import { db } from '../lib/db.js';
+import { organizations } from '../models/auth.js';
+
+console.log('Seeding database...');
 
 const { user: root } = await auth.api.signUpEmail({
   body: {
