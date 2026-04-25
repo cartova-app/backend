@@ -34,6 +34,9 @@ A backend API for Cartova, built with Hono, Prisma, and TypeScript.
    RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
    SENDER_EMAIL_ADDRESS=noreply@cartova.dev
    CLIENT_URL=http://localhost:5173
+   RUSTFS_ACCESS_KEY_ID=your_access_key
+   RUSTFS_SECRET_ACCESS_KEY=your_secret_key
+   RUSTFS_ENDPOINT_URL=http://localhost:9000
    ```
 
    **Note:**
@@ -56,6 +59,18 @@ A backend API for Cartova, built with Hono, Prisma, and TypeScript.
 
    ```bash
    pnpm prisma db seed
+   ```
+
+6. **Set up RustFS Storage**
+
+   Start your local RustFS server in a separate terminal. For example:
+   ```bash
+   sudo rustfs --console-enable /data/rustfs0
+   ```
+   
+   Once running, initialize the required public buckets:
+   ```bash
+   pnpm create-buckets
    ```
 
 ## Running the App
@@ -85,3 +100,4 @@ API documentation is available at `http://localhost:3000/docs`.
 - `pnpm test` - Run tests
 - `pnpm lint` - Run linter
 - `pnpm format` - Format code
+- `pnpm create-buckets` - Initialize public S3 storage buckets
