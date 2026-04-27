@@ -1,7 +1,7 @@
 import { CreateBucketCommand, HeadBucketCommand, PutBucketPolicyCommand } from '@aws-sdk/client-s3';
 import { client } from '../lib/storage.js';
 
-const BUCKETS = ['product-images', 'category-icons', 'avatars'] as const;
+const BUCKETS = ['product-images', 'category-icons', 'avatars', 'store-logos'] as const;
 
 async function bucketExists(bucket: string): Promise<boolean> {
   try {
