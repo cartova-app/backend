@@ -101,10 +101,7 @@ export const getPublicStoreProducts = async (
               .select({ id: productCategories.productId })
               .from(productCategories)
               .where(
-                and(
-                  eq(productCategories.productId, products.id),
-                  inArray(productCategories.categoryId, categoryIds),
-                ),
+                and(eq(productCategories.productId, products.id), inArray(productCategories.categoryId, categoryIds)),
               ),
           )
         : undefined,
@@ -150,7 +147,11 @@ export const getPublicStoreCategories = async (
 
   const { q, page = 1, limit = 10, sort = 'asc', sortBy = 'createdAt', isMain, parentId } = queryObject;
   const parentClause =
-    parentId === undefined ? undefined : parentId === 'null' ? isNull(categories.parentId) : eq(categories.parentId, parentId);
+    parentId === undefined
+      ? undefined
+      : parentId === 'null'
+        ? isNull(categories.parentId)
+        : eq(categories.parentId, parentId);
 
   const where = whereBuilder()
     .filter(categories.storeId, store.id)
