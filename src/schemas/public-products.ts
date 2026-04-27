@@ -30,7 +30,10 @@ export const PublicProductsQuerySchema = z
     sortBy: z.enum(['name', 'price', 'createdAt', 'updatedAt']).optional(),
     minPrice: z.coerce.number().min(0).optional(),
     maxPrice: z.coerce.number().min(0).optional(),
-    inStock: z.coerce.boolean().optional(),
+    inStock: z
+      .enum(['true', 'false'])
+      .transform((value) => value === 'true')
+      .optional(),
   })
   .extend({
     ...paginationQuerySchema.shape,

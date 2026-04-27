@@ -22,7 +22,10 @@ export const PublicCategoriesQuerySchema = z
     q: z.string().optional(),
     sort: z.enum(['asc', 'desc']).optional(),
     sortBy: z.enum(['name', 'createdAt', 'updatedAt']).optional(),
-    isMain: z.coerce.boolean().optional(),
+    isMain: z
+      .enum(['true', 'false'])
+      .transform((value) => value === 'true')
+      .optional(),
     parentId: z.union([z.uuid(), z.literal('null')]).optional(),
   })
   .extend({
