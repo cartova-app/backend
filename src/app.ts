@@ -8,6 +8,7 @@ import { errorHandler, notFoundHandler } from './middlewares/error-handler.js';
 import { logger } from './middlewares/logger.js';
 import chatbotRoutes from './routes/dashboard/chatbot/router.js';
 import storesRoutes from './routes/dashboard/stores/router.js';
+import publicStoresRoutes from './routes/public/stores/router.js';
 
 const app = new Hono();
 
@@ -104,5 +105,6 @@ app.use('*', sessionMiddleware);
 
 app.route('/api/dashboard/stores', storesRoutes);
 app.route('/api/dashboard/chatbot', chatbotRoutes);
+app.route('/api/public/stores', publicStoresRoutes);
 
 export default app;
