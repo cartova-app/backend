@@ -4,7 +4,7 @@ import { db } from '../lib/db.js';
 import { categories, productCategories, products, stores } from '../models/index.js';
 import type { PaginatedResult } from '../schemas/pagination.js';
 import type { PublicCategoriesQuery, PublicCategory } from '../schemas/public-categories.js';
-import type { PublicProductsQuery, PublicProduct } from '../schemas/public-products.js';
+import type { PublicProduct, PublicProductsQuery } from '../schemas/public-products.js';
 import type { PublicStore } from '../schemas/public-stores.js';
 import { whereBuilder } from '../utils/where-builder.js';
 import { constructUrl } from './storage.js';
@@ -112,7 +112,15 @@ export const getPublicStoreProducts = async (
   const orderBy = sort === 'asc' ? asc(products[sortBy]) : desc(products[sortBy]);
 
   const items = await db.query.products.findMany({
-    where,
+    where: and(
+      exists(
+        db
+          .select()
+          .from(productCategories)
+          .innerJoin(categories, eq(productCategories.categoryId, categories.id))
+          .where(eq(categories.visible, true)),
+      ),
+    ),
     orderBy,
     limit,
     offset,
