@@ -3,7 +3,11 @@ import { z } from 'zod';
 import { db } from '../lib/db.js';
 import { categories, productCategories, products, stores } from '../models/index.js';
 import type { PaginatedResult } from '../schemas/pagination.js';
-import type { PublicCategoriesQuery, PublicCategory, PublicCategoryWithChildren } from '../schemas/public-categories.js';
+import type {
+  PublicCategoriesQuery,
+  PublicCategory,
+  PublicCategoryWithChildren,
+} from '../schemas/public-categories.js';
 import type { PublicProduct, PublicProductsQuery } from '../schemas/public-products.js';
 import type { PublicStore } from '../schemas/public-stores.js';
 import { whereBuilder } from '../utils/where-builder.js';
@@ -143,10 +147,7 @@ export const getPublicStoreProducts = async (
   };
 };
 
-export const getPublicStoreProductById = async (
-  storeRef: string,
-  productId: string,
-): Promise<PublicProduct | null> => {
+export const getPublicStoreProductById = async (storeRef: string, productId: string): Promise<PublicProduct | null> => {
   const store = await resolveStoreByRef(storeRef);
   if (!store) return null;
 

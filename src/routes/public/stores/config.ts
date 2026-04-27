@@ -5,7 +5,11 @@ import {
   PublicPaginatedCategoriesSchema,
   PublicCategoriesQuerySchema,
 } from '../../../schemas/public-categories.js';
-import { PublicPaginatedProductsSchema, PublicProductSchema, PublicProductsQuerySchema } from '../../../schemas/public-products.js';
+import {
+  PublicPaginatedProductsSchema,
+  PublicProductSchema,
+  PublicProductsQuerySchema,
+} from '../../../schemas/public-products.js';
 import {
   PublicStoreCategoryParamsSchema,
   PublicStoreProductParamsSchema,
