@@ -35,6 +35,7 @@ const toPublicCategory = (category: typeof categories.$inferSelect): PublicCateg
 });
 
 const toPublicProduct = (
+  storeId: string,
   product: typeof products.$inferSelect & {
     productCategories?: Array<{ category: typeof categories.$inferSelect }>;
   },
@@ -46,14 +47,18 @@ const toPublicProduct = (
   quantity: product.quantity,
   visible: product.visible,
   images: product.images.map((key) => ({ key, url: constructUrl('product-images', key) })),
-  categories: product.productCategories?.map((item) => toPublicCategory(item.category)) ?? [],
+  categories:
+    product.productCategories
+      ?.filter((item) => item.category.visible && item.category.storeId === storeId)
+      .map((item) => toPublicCategory(item.category)) ?? [],
 });
 
 export const resolveStoreByRef = async (storeRef: string) => {
   if (isUUID(storeRef)) {
-    return db.query.stores.findFirst({
+    const store = await db.query.stores.findFirst({
       where: eq(stores.id, storeRef),
     });
+    if (store) return store;
   }
 
   return db.query.stores.findFirst({
@@ -112,15 +117,7 @@ export const getPublicStoreProducts = async (
   const orderBy = sort === 'asc' ? asc(products[sortBy]) : desc(products[sortBy]);
 
   const items = await db.query.products.findMany({
-    where: and(
-      exists(
-        db
-          .select()
-          .from(productCategories)
-          .innerJoin(categories, eq(productCategories.categoryId, categories.id))
-          .where(eq(categories.visible, true)),
-      ),
-    ),
+    where,
     orderBy,
     limit,
     offset,
@@ -136,7 +133,7 @@ export const getPublicStoreProducts = async (
   const total = await db.$count(products, where as SQL | undefined);
 
   return {
-    items: items.map(toPublicProduct),
+    items: items.map((item) => toPublicProduct(store.id, item)),
     meta: {
       total,
       page,

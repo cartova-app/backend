@@ -129,6 +129,136 @@ describe('Public Storefront API', () => {
     expect(result.meta.total).toBe(1);
   });
 
+  it('filters products with inStock=false correctly', async () => {
+    const testUser = await createTestUser('password123', 'Public User 5', 'admin');
+    const [store] = await db
+      .insert(stores)
+      .values({
+        name: 'Stock Filter Store',
+        domain: 'stock-filter-store.example.com',
+        organizationId: testUser.organization.id,
+      })
+      .returning();
+
+    await db.insert(products).values({
+      name: 'In Stock Product',
+      price: 50,
+      quantity: 5,
+      visible: true,
+      storeId: store.id,
+      creatorId: testUser.user.id,
+    });
+
+    await db.insert(products).values({
+      name: 'Out of Stock Product',
+      price: 50,
+      quantity: 0,
+      visible: true,
+      storeId: store.id,
+      creatorId: testUser.user.id,
+    });
+
+    const response = await app.request(`/api/public/stores/${store.id}/products?inStock=false`);
+    expect(response.status).toBe(200);
+    const result = await response.json();
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0].name).toBe('Out of Stock Product');
+  });
+
+  it('excludes hidden categories from product embedded categories list', async () => {
+    const testUser = await createTestUser('password123', 'Public User 6', 'admin');
+    const [store] = await db
+      .insert(stores)
+      .values({
+        name: 'Hidden Cat Store',
+        domain: 'hidden-cat-store.example.com',
+        organizationId: testUser.organization.id,
+      })
+      .returning();
+
+    const [visibleCat] = await db
+      .insert(categories)
+      .values({
+        name: 'Visible Cat',
+        slug: 'visible-cat',
+        visible: true,
+        storeId: store.id,
+        creatorId: testUser.user.id,
+      })
+      .returning();
+
+    const [hiddenCat] = await db
+      .insert(categories)
+      .values({
+        name: 'Hidden Cat',
+        slug: 'hidden-cat',
+        visible: false,
+        storeId: store.id,
+        creatorId: testUser.user.id,
+      })
+      .returning();
+
+    const [product] = await db
+      .insert(products)
+      .values({
+        name: 'Test Product',
+        price: 50,
+        quantity: 5,
+        visible: true,
+        storeId: store.id,
+        creatorId: testUser.user.id,
+      })
+      .returning();
+
+    await db.insert(productCategories).values([
+      { productId: product.id, categoryId: visibleCat.id },
+      { productId: product.id, categoryId: hiddenCat.id },
+    ]);
+
+    const response = await app.request(`/api/public/stores/${store.id}/products`);
+    expect(response.status).toBe(200);
+    const result = await response.json();
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0].categories).toHaveLength(1);
+    expect(result.items[0].categories[0].name).toBe('Visible Cat');
+  });
+
+  it('filters categories with isMain=false correctly', async () => {
+    const testUser = await createTestUser('password123', 'Public User 7', 'admin');
+    const [store] = await db
+      .insert(stores)
+      .values({
+        name: 'Main Filter Store',
+        domain: 'main-filter-store.example.com',
+        organizationId: testUser.organization.id,
+      })
+      .returning();
+
+    await db.insert(categories).values({
+      name: 'Main Category',
+      slug: 'main-cat',
+      isMain: true,
+      visible: true,
+      storeId: store.id,
+      creatorId: testUser.user.id,
+    });
+
+    await db.insert(categories).values({
+      name: 'Sub Category',
+      slug: 'sub-cat',
+      isMain: false,
+      visible: true,
+      storeId: store.id,
+      creatorId: testUser.user.id,
+    });
+
+    const response = await app.request(`/api/public/stores/${store.id}/categories?isMain=false`);
+    expect(response.status).toBe(200);
+    const result = await response.json();
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0].name).toBe('Sub Category');
+  });
+
   it('supports products pagination metadata', async () => {
     const testUser = await createTestUser('password123', 'Public User 3', 'admin');
     const [store] = await db

@@ -101,10 +101,12 @@ app.get('/health', (c) => {
 // Auth routes
 app.on(['POST', 'GET'], '/api/auth/*', (c) => auth.handler(c.req.raw));
 
+// Public routes (unauthenticated access)
+app.route('/api/public/stores', publicStoresRoutes);
+
 app.use('*', sessionMiddleware);
 
 app.route('/api/dashboard/stores', storesRoutes);
 app.route('/api/dashboard/chatbot', chatbotRoutes);
-app.route('/api/public/stores', publicStoresRoutes);
 
 export default app;
