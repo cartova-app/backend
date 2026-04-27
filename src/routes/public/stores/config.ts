@@ -1,8 +1,17 @@
 import { describeRoute, resolver } from 'hono-openapi';
 import { validate } from '../../../middlewares/validate.js';
-import { PublicPaginatedCategoriesSchema, PublicCategoriesQuerySchema } from '../../../schemas/public-categories.js';
-import { PublicPaginatedProductsSchema, PublicProductsQuerySchema } from '../../../schemas/public-products.js';
-import { PublicStoreRefParamsSchema, PublicStoreSchema } from '../../../schemas/public-stores.js';
+import {
+  PublicCategoryWithChildrenSchema,
+  PublicPaginatedCategoriesSchema,
+  PublicCategoriesQuerySchema,
+} from '../../../schemas/public-categories.js';
+import { PublicPaginatedProductsSchema, PublicProductSchema, PublicProductsQuerySchema } from '../../../schemas/public-products.js';
+import {
+  PublicStoreCategoryParamsSchema,
+  PublicStoreProductParamsSchema,
+  PublicStoreRefParamsSchema,
+  PublicStoreSchema,
+} from '../../../schemas/public-stores.js';
 
 export const getPublicStoreRoute = [
   describeRoute({
@@ -39,6 +48,23 @@ export const getPublicStoreProductsRoute = [
   validate('query', PublicProductsQuerySchema),
 ] as const;
 
+export const getPublicStoreProductByIdRoute = [
+  describeRoute({
+    tags: ['Public Storefront'],
+    summary: 'Get one public store product',
+    description: 'Retrieve one visible product by id for a store.',
+    responses: {
+      200: {
+        description: 'Public product details',
+        content: {
+          'application/json': { schema: resolver(PublicProductSchema) },
+        },
+      },
+    },
+  }),
+  validate('param', PublicStoreProductParamsSchema),
+] as const;
+
 export const getPublicStoreCategoriesRoute = [
   describeRoute({
     tags: ['Public Storefront'],
@@ -55,4 +81,21 @@ export const getPublicStoreCategoriesRoute = [
   }),
   validate('param', PublicStoreRefParamsSchema),
   validate('query', PublicCategoriesQuerySchema),
+] as const;
+
+export const getPublicStoreCategoryWithChildrenRoute = [
+  describeRoute({
+    tags: ['Public Storefront'],
+    summary: 'Get one public store category with children',
+    description: 'Retrieve one visible category and its visible direct children for a store.',
+    responses: {
+      200: {
+        description: 'Public category with children',
+        content: {
+          'application/json': { schema: resolver(PublicCategoryWithChildrenSchema) },
+        },
+      },
+    },
+  }),
+  validate('param', PublicStoreCategoryParamsSchema),
 ] as const;

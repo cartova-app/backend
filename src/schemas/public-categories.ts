@@ -17,6 +17,10 @@ export const PublicCategorySchema = z.object({
   visible: z.boolean(),
 });
 
+export const PublicCategoryWithChildrenSchema = PublicCategorySchema.extend({
+  children: z.array(PublicCategorySchema),
+});
+
 export const PublicCategoriesQuerySchema = z
   .object({
     q: z.string().optional(),
@@ -37,3 +41,4 @@ export const PublicPaginatedCategoriesSchema = paginatedResultSchema(PublicCateg
 
 export type PublicCategory = z.infer<typeof PublicCategorySchema>;
 export type PublicCategoriesQuery = z.infer<typeof PublicCategoriesQuerySchema>;
+export type PublicCategoryWithChildren = z.infer<typeof PublicCategoryWithChildrenSchema>;

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { db } from '../lib/db.js';
 import { categories, productCategories, products, stores } from '../models/index.js';
 import type { PaginatedResult } from '../schemas/pagination.js';
-import type { PublicCategoriesQuery, PublicCategory } from '../schemas/public-categories.js';
+import type { PublicCategoriesQuery, PublicCategory, PublicCategoryWithChildren } from '../schemas/public-categories.js';
 import type { PublicProduct, PublicProductsQuery } from '../schemas/public-products.js';
 import type { PublicStore } from '../schemas/public-stores.js';
 import { whereBuilder } from '../utils/where-builder.js';
@@ -143,6 +143,28 @@ export const getPublicStoreProducts = async (
   };
 };
 
+export const getPublicStoreProductById = async (
+  storeRef: string,
+  productId: string,
+): Promise<PublicProduct | null> => {
+  const store = await resolveStoreByRef(storeRef);
+  if (!store) return null;
+
+  const product = await db.query.products.findFirst({
+    where: and(eq(products.id, productId), eq(products.storeId, store.id), eq(products.visible, true)),
+    with: {
+      productCategories: {
+        with: {
+          category: true,
+        },
+      },
+    },
+  });
+
+  if (!product) return null;
+  return toPublicProduct(store.id, product);
+};
+
 export const getPublicStoreCategories = async (
   storeRef: string,
   queryObject: PublicCategoriesQuery,
@@ -186,5 +208,28 @@ export const getPublicStoreCategories = async (
       limit,
       totalPages: Math.ceil(total / limit),
     },
+  };
+};
+
+export const getPublicStoreCategoryWithChildren = async (
+  storeRef: string,
+  categoryId: string,
+): Promise<PublicCategoryWithChildren | null> => {
+  const store = await resolveStoreByRef(storeRef);
+  if (!store) return null;
+
+  const category = await db.query.categories.findFirst({
+    where: and(eq(categories.id, categoryId), eq(categories.storeId, store.id), eq(categories.visible, true)),
+  });
+  if (!category) return null;
+
+  const children = await db.query.categories.findMany({
+    where: and(eq(categories.storeId, store.id), eq(categories.parentId, category.id), eq(categories.visible, true)),
+    orderBy: asc(categories.name),
+  });
+
+  return {
+    ...toPublicCategory(category),
+    children: children.map(toPublicCategory),
   };
 };
