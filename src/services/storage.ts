@@ -2,7 +2,7 @@ import { PutObjectCommand } from '@aws-sdk/client-s3';
 import env from '../env.js';
 import { client } from '../lib/storage.js';
 
-export type Bucket = 'product-images' | 'category-icons' | 'avatars';
+export type Bucket = 'product-images' | 'category-icons' | 'avatars' | 'store-logos';
 
 export const saveFile = async (bucket: Bucket, file: File) => {
   const buffer = Buffer.from(await file.arrayBuffer());
