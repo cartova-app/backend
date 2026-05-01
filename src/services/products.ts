@@ -8,9 +8,35 @@ import type { ProductCreate, ProductQuery, ProductUpdate } from '../schemas/prod
 import { whereBuilder } from '../utils/where-builder.js';
 import { constructUrl } from './storage.js';
 
-const toProductDTO = <T extends { images: string[]; productCategories?: { category: unknown }[] }>(product: T) => {
+const toProductDTO = <
+  T extends {
+    id: string;
+    name: string;
+    description: string | null;
+    price: number;
+    visible: boolean;
+    quantity: number;
+    createdAt: Date;
+    updatedAt: Date;
+    storeId: string;
+    creatorId: string;
+    images: string[];
+    productCategories?: { category: unknown }[];
+  },
+>(
+  product: T,
+) => {
   return {
-    ...(product as Omit<T, 'images' | 'productCategories'>),
+    id: product.id,
+    name: product.name,
+    description: product.description,
+    price: product.price,
+    visible: product.visible,
+    quantity: product.quantity,
+    createdAt: product.createdAt,
+    updatedAt: product.updatedAt,
+    storeId: product.storeId,
+    creatorId: product.creatorId,
     images: product.images.map((key) => ({ key, url: constructUrl('product-images', key) })),
     categories: product.productCategories?.map((category) => category.category as Category),
   };

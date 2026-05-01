@@ -7,9 +7,36 @@ import type { CategoryCreate, CategoryQuery, CategoryUpdate } from '../schemas/c
 import { CollectionQuery } from '../utils/collections.js';
 import { constructUrl } from './storage.js';
 
-const toCategoryDTO = <T extends { icon: string | null }>(category: T) => {
+const toCategoryDTO = <
+  T extends {
+    id: string;
+    name: string;
+    slug: string;
+    description: string | null;
+    icon: string | null;
+    visible: boolean;
+    isMain: boolean;
+    createdAt: Date;
+    updatedAt: Date;
+    storeId: string;
+    creatorId: string;
+    parentId: string | null;
+  },
+>(
+  category: T,
+) => {
   return {
-    ...(category as Omit<T, 'icon'>),
+    id: category.id,
+    name: category.name,
+    slug: category.slug,
+    description: category.description,
+    visible: category.visible,
+    isMain: category.isMain,
+    createdAt: category.createdAt,
+    updatedAt: category.updatedAt,
+    storeId: category.storeId,
+    creatorId: category.creatorId,
+    parentId: category.parentId,
     icon: category.icon ? { key: category.icon, url: constructUrl('category-icons', category.icon) } : null,
   };
 };

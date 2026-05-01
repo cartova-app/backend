@@ -8,6 +8,7 @@ import { errorHandler, notFoundHandler } from './middlewares/error-handler.js';
 import { logger } from './middlewares/logger.js';
 import chatbotRoutes from './routes/dashboard/chatbot/router.js';
 import storesRoutes from './routes/dashboard/stores/router.js';
+import publicStoresRoutes from './routes/public/stores/router.js';
 
 const app = new Hono();
 
@@ -99,6 +100,9 @@ app.get('/health', (c) => {
 
 // Auth routes
 app.on(['POST', 'GET'], '/api/auth/*', (c) => auth.handler(c.req.raw));
+
+// Public routes (unauthenticated access)
+app.route('/api/public/stores', publicStoresRoutes);
 
 app.use('*', sessionMiddleware);
 
