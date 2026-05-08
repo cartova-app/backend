@@ -1,154 +1,183 @@
-# Test Suite Documentation
+# Tests
 
-This directory contains all tests for the backend application, organized by type and purpose.
+This directory contains all tests for the backend, organized by type.
 
 ## Directory Structure
 
 ```
 tests/
-├── integration/     # Integration tests (testing multiple components together)
-├── unit/           # Unit tests (testing individual functions/modules)
-├── mocks/          # Mock implementations for testing
-├── utils/          # Test utilities and helpers
-├── setup.ts        # Global test setup and teardown
-└── README.md       # This file
+├── integration/
+│   └── api/
+│       └── dashboard/
+│           ├── categories.test.ts
+│           ├── chatbot.test.ts
+│           ├── products.test.ts
+│           └── stores.test.ts
+├── unit/               # Unit tests (testing individual functions/modules)
+├── utils/
+│   ├── auth.ts         # Helpers for creating authenticated test sessions
+│   ├── database.ts     # DB connection, cleanup, and lifecycle helpers
+│   └── service-runner.ts  # Spawn child processes in tests
+├── setup.ts            # Global beforeAll / afterAll hooks
+└── README.md           # This file
 ```
+
+## Environment Setup
+
+Tests run against a **dedicated test database** to avoid touching development data. Create a `.env.test` file at the project root:
+
+```env
+DATABASE_URL=postgresql://user:password@localhost:5432/cartova_test
+
+# Include any other variables required by src/env.ts
+RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+SENDER_EMAIL_ADDRESS=noreply@cartova.dev
+CLIENT_URL=http://localhost:5173
+EXCHANGE_RATE_API_KEY=xxxxxxxxxxxxxxxxxxxxxxxx
+RUSTFS_ACCESS_KEY_ID=your_access_key
+RUSTFS_SECRET_ACCESS_KEY=your_secret_key
+RUSTFS_ENDPOINT_URL=http://localhost:9000
+```
+
+> **Important:** `DATABASE_URL` must point to a separate database (e.g. `cartova_test`). All tables are truncated before every test file.
 
 ## Running Tests
 
 ```bash
-# Run all tests
-npm test
+# Run all tests (pretest hook applies the schema and creates buckets automatically)
+pnpm test
 
-# Run tests in watch mode
-npm run test:watch
+# Watch mode — re-runs affected tests on file changes
+pnpm vitest --watch
 
-# Run tests with UI
-npm run test:ui
+# Interactive browser UI
+pnpm test:ui
 
-# Run tests with coverage
-npm run test:coverage
+# With coverage report
+pnpm test:coverage
 ```
 
-## Configuration
+The `pretest` script runs automatically before `pnpm test`. It:
 
-### Environment Variables
+1. Pushes the current Drizzle schema to the test database (`drizzle-kit push` using `drizzle.test.config.ts`)
+2. Creates the required RustFS storage buckets against the test storage endpoint
 
-Make sure to set up a test database URL in your environment:
+You do **not** need to run these steps manually.
 
-```bash
-# .env or .env.test
-DATABASE_URL="postgresql://user:password@localhost:5432/cartova_test"
+## Vitest Configuration
+
+See `vitest.config.ts` at the project root. Key settings:
+
+| Setting | Value | Reason |
+|---|---|---|
+| `pool` | `forks` | Isolates each file in a separate process |
+| `fileParallelism` | `false` | Prevents concurrent DB mutations across test files |
+| `testTimeout` | `10 000 ms` | Default per-test timeout |
+| `hookTimeout` | `30 000 ms` | Allows slower DB/setup hooks |
+| `setupFiles` | `tests/setup.ts` | Global lifecycle hooks |
+
+### Path Aliases
+
+| Alias | Resolves to |
+|---|---|
+| `@/` | `src/` |
+| `@tests/` | `tests/` |
+
+Always use `.js` extensions in imports (TypeScript + ESM requirement):
+
+```typescript
+import { getDatabase } from '@tests/utils/database.js';
 ```
 
-**Important:** Use a separate database for testing to avoid affecting development data.
+## Test Utilities (`tests/utils/`)
 
-### Vitest Configuration
+### `database.ts`
 
-Tests are configured in `vitest.config.ts` with the following features:
+| Export | Description |
+|---|---|
+| `getDatabase()` | Returns the Drizzle instance (lazy-initialized from `DATABASE_URL`) |
+| `connectDatabase()` | Explicitly initializes the connection pool |
+| `disconnectDatabase()` | Closes the connection pool |
+| `cleanDatabase()` | Truncates all public tables (called automatically in `beforeEach`) |
 
-- **Sequential Execution**: Tests run in band (one at a time) to prevent database conflicts
-- **ES Modules Support**: Full ESM support with TypeScript
-- **Path Aliases**: Use `@/` for src imports and `@tests/` for test imports
-- **Database Reset**: Database is cleaned before each test via `beforeEach` hooks
+### `auth.ts`
+
+Helpers for creating authenticated HTTP requests or seeding auth state needed by protected route tests.
+
+### `service-runner.ts`
+
+`ServiceRunner` — spawns an npm script as a child process. Useful for integration tests that need a running service.
 
 ## Writing Tests
 
 ### Unit Tests
 
-Unit tests should test individual functions or modules in isolation:
+Test individual functions in isolation. Place files in `tests/unit/`.
 
 ```typescript
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from 'vitest';
+import { myFunction } from '@/utils/my-function.js';
 
-describe("MyFunction", () => {
-  it("should do something", () => {
-    expect(myFunction()).toBe(expected);
+describe('myFunction', () => {
+  it('returns expected value', () => {
+    expect(myFunction('input')).toBe('expected');
   });
 });
 ```
 
 ### Integration Tests
 
-Integration tests can access the database and test multiple components:
+Test routes end-to-end against the real database. Place files under `tests/integration/`.
 
 ```typescript
-import { describe, it, expect } from "vitest";
-import { getPrismaClient } from "../utils/database.js";
+import { describe, it, expect, beforeEach, afterAll } from 'vitest';
+import app from '@/app.js';
+import { cleanDatabase, disconnectDatabase } from '@tests/utils/database.js';
 
-describe("User API", () => {
-  const prisma = getPrismaClient();
+describe('GET /api/stores', () => {
+  beforeEach(async () => {
+    await cleanDatabase();
+  });
 
-  it("should create a user", async () => {
-    const user = await prisma.user.create({
-      data: { name: "Test User" },
-    });
-    expect(user).toBeDefined();
+  afterAll(async () => {
+    await disconnectDatabase();
+  });
+
+  it('returns an empty list when no stores exist', async () => {
+    const res = await app.request('/api/stores');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([]);
   });
 });
 ```
 
-## Database Testing
-
-### Automatic Cleanup
-
-The database is automatically cleaned before each test via the `beforeEach` hook in `setup.ts`. This ensures test isolation.
-
-### Database Utilities
-
-- `getPrismaClient()`: Get the Prisma client instance
-- `cleanDatabase()`: Remove all data from tables (used automatically)
-- `resetDatabase()`: Full database reset with migrations
-- `connectDatabase()`: Connect to the database
-- `disconnectDatabase()`: Disconnect from the database
-
-### Manual Database Operations
-
-```typescript
-import { cleanDatabase, resetDatabase } from "../utils/database.js";
-
-// In a test
-it("should handle data", async () => {
-  // Database is already clean from beforeEach
-  // ... your test code
-});
-```
-
-## Mocking
-
-Mock implementations are available in the `mocks/` directory:
-
-```typescript
-import { createMockPrismaClient } from "../mocks/prisma.mock.js";
-
-// In your test
-const mockPrisma = createMockPrismaClient();
-```
-
 ## Best Practices
 
-1. **Test Isolation**: Each test should be independent and not rely on other tests
-2. **Clean State**: Database is cleaned automatically, don't assume any existing data
-3. **Descriptive Names**: Use clear, descriptive test names
-4. **Arrange-Act-Assert**: Structure tests with setup, execution, and assertions
-5. **Async/Await**: Always await database operations and HTTP requests
-6. **Error Testing**: Test both success and error cases
+1. **One concern per test** — each `it` block should assert exactly one behavior.
+2. **Clean state** — the database is wiped before each test file; never assume pre-existing rows.
+3. **Descriptive names** — write names that read as sentences: `"returns 404 when store does not exist"`.
+4. **Arrange – Act – Assert** — keep setup, execution, and assertions clearly separated.
+5. **Always `await`** — every database call and HTTP request must be awaited.
+6. **Test both paths** — cover success responses *and* error/edge cases.
+7. **Close connections** — call `disconnectDatabase()` in `afterAll` to prevent hanging processes.
 
 ## Troubleshooting
 
-### Tests Failing Due to Database
+### Schema out of date
 
-- Ensure `DATABASE_URL` points to a test database
-- Check that migrations are up to date: `npx prisma migrate dev`
-- Verify database connection: `npx prisma db pull`
+If tests fail with missing columns or tables, re-push the schema to the test database:
 
-### Import Errors
+```bash
+dotenv -e .env.test -- pnpm drizzle-kit push --config drizzle.test.config.ts
+```
 
-- Make sure to use `.js` extensions in imports (TypeScript + ESM requirement)
-- Check that path aliases are configured in `vitest.config.ts`
+### Import resolution errors
 
-### Tests Timing Out
+- Ensure all imports use `.js` extensions.
+- Check that path aliases (`@/`, `@tests/`) are correctly defined in `vitest.config.ts`.
 
-- Increase timeout in `vitest.config.ts` if needed
-- Check for hanging database connections
-- Ensure `afterAll` hooks properly clean up resources
+### Tests timing out
+
+- Increase `testTimeout` or `hookTimeout` in `vitest.config.ts`.
+- Check for un-awaited promises or hanging database connections.
+- Confirm `disconnectDatabase()` is called in `afterAll`.

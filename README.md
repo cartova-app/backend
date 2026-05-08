@@ -1,103 +1,161 @@
 # Cartova Backend
 
-A backend API for Cartova, built with Hono, Prisma, and TypeScript.
+A backend API for Cartova, built with [Hono](https://hono.dev), [Drizzle ORM](https://orm.drizzle.team), and TypeScript. Includes AI-powered chatbot features via Ollama, file storage via RustFS (S3-compatible), transactional email via Resend, and live currency exchange rates.
+
+## Tech Stack
+
+| Layer                | Technology                                          |
+| -------------------- | --------------------------------------------------- |
+| Runtime              | Node.js 22                                          |
+| Framework            | Hono                                                |
+| ORM / Migrations     | Drizzle ORM + drizzle-kit                           |
+| Database             | PostgreSQL                                          |
+| Auth                 | better-auth                                         |
+| AI / Chatbot         | AI SDK + Ollama (or any OpenAI-compatible endpoint) |
+| File Storage         | RustFS (S3-compatible via AWS SDK)                  |
+| Email                | Resend                                              |
+| Linting / Formatting | Biome                                               |
+| Testing              | Vitest                                              |
 
 ## Prerequisites
 
-- Node.js 22
-- pnpm
-- PostgreSQL database (local or hosted)
+- **Node.js 22**
+- **pnpm** (package manager)
+- **PostgreSQL** database (local or hosted)
+- **RustFS** (or any S3-compatible server) for file storage
+- **Ollama** endpoint for chatbot features (defaults to `https://ollama.cartova.dev/api`)
 
 ## Setup
 
-1. **Clone the repository**
+### 1. Clone the repository
 
-   ```bash
-   git clone <repository-url>
-   cd backend
-   ```
+```bash
+git clone <repository-url>
+cd backend
+```
 
-2. **Install dependencies**
+### 2. Install dependencies
 
-   ```bash
-   pnpm install
-   ```
+```bash
+pnpm install
+```
 
-3. **Set up environment variables**
+### 3. Configure environment variables
 
-   Create a `.env` file in the root directory with the following variables:
+Copy the example below into a `.env` file at the project root and fill in every value. The runtime schema in `src/env.ts` is the authoritative source for validation rules on each variable.
 
-   ```env
-   PORT=3000
-   NODE_ENV=development
-   DATABASE_URL=postgresql://user:password@localhost:5432/dbname?schema=public
-   RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-   SENDER_EMAIL_ADDRESS=noreply@cartova.dev
-   CLIENT_URL=http://localhost:5173
-   RUSTFS_ACCESS_KEY_ID=your_access_key
-   RUSTFS_SECRET_ACCESS_KEY=your_secret_key
-   RUSTFS_ENDPOINT_URL=http://localhost:9000
-   ```
+```env
+# Server
+PORT=3000
+NODE_ENV=development
 
-   **Note:**
+# PostgreSQL
+DATABASE_URL=postgresql://user:password@localhost:5432/cartova?schema=public
 
-   - `PORT` and `NODE_ENV` are optional (defaults: 3000 and development)
-   - `RESEND_API_KEY` must start with `re_` and be 36 characters long
-   - `SENDER_EMAIL_ADDRESS` must end with `@cartova.dev`
-   - `DATABASE_URL` and `CLIENT_URL` must be valid URLs
+# Resend — key must start with "re_" and be 36 characters long
+RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+# Must be a @cartova.dev address
+SENDER_EMAIL_ADDRESS=noreply@cartova.dev
 
-4. **Set up the database with Prisma**
+# Frontend base URL (used for CORS and email links)
+CLIENT_URL=http://localhost:5173
 
-   Generate Prisma Client and push the schema to your database:
+# Currency exchange rates
+EXCHANGE_RATE_API_KEY=xxxxxxxxxxxxxxxxxxxxxxxx
 
-   ```bash
-   pnpm prisma generate
-   pnpm prisma migrate dev
-   ```
+# Ollama chatbot (defaults shown — override for a local Ollama instance)
+OLLAMA_BASE_URL=http://localhost:11434/api
+OLLAMA_CHAT_MODEL=qwen2.5:3b
+# Optional: only needed if the Ollama endpoint is protected
+# OLLAMA_API_KEY=xxxxxxxxxxxxxxxxxxxxxxxx
 
-5. **Seed the database (optional)**
+# RustFS / S3-compatible storage
+RUSTFS_ACCESS_KEY_ID=your_access_key
+RUSTFS_SECRET_ACCESS_KEY=your_secret_key
+RUSTFS_ENDPOINT_URL=http://localhost:9000
+```
 
-   ```bash
-   pnpm prisma db seed
-   ```
+> **Tip:** Run `pnpm check-types` at any point to catch TypeScript errors without a full build.
 
-6. **Set up RustFS Storage**
+### 4. Set up the database
 
-   Start your local RustFS server in a separate terminal. For example:
-   ```bash
-   sudo rustfs --console-enable /data/rustfs0
-   ```
-   
-   Once running, initialize the required public buckets:
-   ```bash
-   pnpm create-buckets
-   ```
+Generate and apply the initial migrations:
+
+```bash
+pnpm db:generate
+pnpm db:migrate
+```
+
+### 5. Seed the database (optional)
+
+```bash
+pnpm db:seed
+```
+
+### 6. Set up file storage
+
+Start your local RustFS server (example):
+
+```bash
+sudo rustfs --console-enable /data/rustfs0
+```
+
+Once running, initialize the required public buckets:
+
+```bash
+pnpm create-buckets
+```
 
 ## Running the App
 
-**Development mode:**
+**Development** (hot reload via `tsx watch`):
 
 ```bash
 pnpm dev
 ```
 
-**Production mode:**
+**Production:**
 
 ```bash
 pnpm build
 pnpm start
 ```
 
-The server will start on `http://localhost:3000` (or the port specified in your `.env` file).
+The server starts on `http://localhost:3000` (or the port set in `.env`).
 
-API documentation is available at `http://localhost:3000/docs`.
+| Endpoint                          | Description                        |
+| --------------------------------- | ---------------------------------- |
+| `http://localhost:3000/`          | API root                           |
+| `http://localhost:3000/docs`      | Interactive API reference (Scalar) |
+| `http://localhost:3000/docs/json` | Raw OpenAPI JSON                   |
+
+## Testing
+
+Tests require a **separate** test database and a `.env.test` file so they never touch development data. See [`tests/README.md`](tests/README.md) for full details.
+
+```bash
+# Quick start: apply schema to the test DB and run all tests
+pnpm test
+```
 
 ## Available Scripts
 
-- `pnpm dev` - Start development server with hot reload
-- `pnpm build` - Build for production
-- `pnpm start` - Start production server
-- `pnpm test` - Run tests
-- `pnpm lint` - Run linter
-- `pnpm format` - Format code
-- `pnpm create-buckets` - Initialize public S3 storage buckets
+| Script                | Description                                               |
+| --------------------- | --------------------------------------------------------- |
+| `pnpm dev`            | Start development server with hot reload                  |
+| `pnpm build`          | Compile TypeScript to `dist/`                             |
+| `pnpm start`          | Start the compiled production server                      |
+| `pnpm check-types`    | Type-check without emitting files                         |
+| `pnpm test`           | Run all tests (applies test schema first via `pretest`)   |
+| `pnpm test:ui`        | Run tests with the Vitest browser UI                      |
+| `pnpm test:coverage`  | Run tests and generate a coverage report                  |
+| `pnpm lint`           | Lint with Biome                                           |
+| `pnpm lint:fix`       | Lint and auto-fix with Biome                              |
+| `pnpm format`         | Format code with Biome                                    |
+| `pnpm db:generate`    | Generate Drizzle migration files                          |
+| `pnpm db:migrate`     | Apply pending migrations                                  |
+| `pnpm db:push`        | Push schema changes directly (skip migrations — dev only) |
+| `pnpm db:studio`      | Open Drizzle Studio (visual DB browser)                   |
+| `pnpm db:seed`        | Seed the database with initial data                       |
+| `pnpm db:reset`       | Drop all data, regenerate migrations, migrate, and seed   |
+| `pnpm create-buckets` | Initialize required S3/RustFS storage buckets             |
