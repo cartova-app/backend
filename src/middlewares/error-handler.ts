@@ -1,12 +1,7 @@
 import { HttpNotFound, isHttpException } from '@httpx/exception';
 import type { ErrorHandler, NotFoundHandler } from 'hono';
 import env from '../env.js';
-import {
-  ChatbotAiProviderError,
-  errorResponse,
-  fromError,
-  logChatbotAiFailure,
-} from '../utils/errors.js';
+import { ChatbotAiProviderError, errorResponse, fromError, logChatbotAiFailure } from '../utils/errors.js';
 
 export const notFoundHandler: NotFoundHandler = (c) => {
   return errorResponse(c, new HttpNotFound());
