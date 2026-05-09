@@ -42,7 +42,10 @@ export const categoryRelations = relations(categories, ({ one, many }) => ({
   parent: one(categories, {
     fields: [categories.parentId],
     references: [categories.id],
+    relationName: 'subCategories',
   }),
-  subCategories: many(categories),
+  subCategories: many(categories, {
+    relationName: 'subCategories',
+  }),
   productCategories: many(productCategories),
 }));
