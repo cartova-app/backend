@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import app from '../../../../src/app.js';
-import { products, stores } from '../../../../src/models/index.js';
+import { categories, productCategories, products, stores } from '../../../../src/models/index.js';
 import { createAuthHeader, createTestUser } from '../../../utils/auth.js';
 import { getDatabase } from '../../../utils/database.js';
 import '../../setup.js';
@@ -856,6 +856,68 @@ describe('Dashboard Products API', () => {
       // Verify product is deleted
       const deletedProducts = await db.select().from(products).where(eq(products.id, product.id));
       expect(deletedProducts.length).toBe(0);
+    });
+
+    it('should return 200 OK when deleting a product with linked categories', async () => {
+      const testUser = await createTestUser('password123', 'Test User 34', 'admin');
+
+      const [store] = await db
+        .insert(stores)
+        .values({
+          name: 'Delete Store With Categories',
+          domain: 'delete-store-with-categories.example.com',
+          organizationId: testUser.organization.id,
+        })
+        .returning();
+
+      const [product] = await db
+        .insert(products)
+        .values({
+          name: 'Product To Delete With Category',
+          description: 'This product is linked to a category',
+          price: 89.99,
+          images: ['image.jpg'],
+          quantity: 3,
+          storeId: store.id,
+          creatorId: testUser.user.id,
+        })
+        .returning();
+
+      const [category] = await db
+        .insert(categories)
+        .values({
+          name: 'Linked Category',
+          slug: 'linked-category',
+          storeId: store.id,
+          creatorId: testUser.user.id,
+        })
+        .returning();
+
+      await db.insert(productCategories).values({
+        productId: product.id,
+        categoryId: category.id,
+      });
+
+      const response = await app.request(`/api/dashboard/stores/${store.id}/products/${product.id}`, {
+        method: 'DELETE',
+        headers: createAuthHeader(testUser.session.token),
+      });
+
+      expect(response.status).toBe(200);
+      const result = await response.json();
+      expect(result).toHaveProperty('id', product.id);
+
+      const deletedProducts = await db.select().from(products).where(eq(products.id, product.id));
+      expect(deletedProducts.length).toBe(0);
+
+      const orphanedLinks = await db
+        .select()
+        .from(productCategories)
+        .where(eq(productCategories.productId, product.id));
+      expect(orphanedLinks.length).toBe(0);
+
+      const remainingCategory = await db.select().from(categories).where(eq(categories.id, category.id));
+      expect(remainingCategory.length).toBe(1);
     });
 
     it('should return 401 Unauthorized when not authenticated', async () => {
