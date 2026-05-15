@@ -9,10 +9,10 @@ export const productCategories = pgTable(
     id: uuid().primaryKey().defaultRandom(),
     productId: uuid()
       .notNull()
-      .references(() => products.id),
+      .references(() => products.id, { onDelete: 'cascade' }),
     categoryId: uuid()
       .notNull()
-      .references(() => categories.id),
+      .references(() => categories.id, { onDelete: 'cascade' }),
   },
   (table) => [uniqueIndex('product_category_unique_idx').on(table.productId, table.categoryId)],
 );
