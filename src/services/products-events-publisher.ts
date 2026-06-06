@@ -29,9 +29,19 @@ export async function publishProductEvent(eventType: ProductEvent, product: Prod
     payload: product,
   };
 
-  channel.publish(PRODUCT_EVENTS_EXCHANGE, eventType, Buffer.from(JSON.stringify(event)), {
-    persistent: true,
-    contentType: 'application/json',
-    timestamp: Date.now(),
-  });
+  try {
+    const published = channel.publish(PRODUCT_EVENTS_EXCHANGE, eventType, Buffer.from(JSON.stringify(event)), {
+      persistent: true,
+      contentType: 'application/json',
+      timestamp: Date.now(),
+    });
+
+    if (!published) {
+      throw new Error('RabbitMQ write buffer is full');
+    }
+  } catch (error) {
+    console.error(`Failed to publish ${eventType} event`, error);
+
+    throw error;
+  }
 }
