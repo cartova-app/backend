@@ -1,7 +1,6 @@
 import { createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { products } from '../models/products.js';
-import type { Category } from './categories.js';
 import { paginationQuerySchema } from './pagination.js';
 import { StoreIdParamsSchema } from './stores.js';
 

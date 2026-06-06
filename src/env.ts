@@ -62,5 +62,10 @@ export default z
     RUSTFS_ACCESS_KEY_ID: z.string(),
     RUSTFS_SECRET_ACCESS_KEY: z.string(),
     RUSTFS_ENDPOINT_URL: z.url(),
+
+    /**
+     * RabbitMQ server url.
+     */
+    RABBITMQ_URL: z.url(),
   })
   .parse(process.env);

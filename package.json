@@ -36,6 +36,7 @@
     "@react-email/components": "^1.0.1",
     "@scalar/hono-api-reference": "^0.9.22",
     "ai": "^6.0.57",
+    "amqplib": "^2.0.1",
     "better-auth": "^1.6.9",
     "drizzle-orm": "^0.45.2",
     "drizzle-zod": "^0.8.3",
