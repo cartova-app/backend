@@ -6,6 +6,7 @@ import { productCategories } from '../models/product-categories.js';
 import type { Category } from '../schemas/categories.js';
 import type { ProductCreate, ProductQuery, ProductUpdate } from '../schemas/products.js';
 import { whereBuilder } from '../utils/where-builder.js';
+import { ProductEvent, publishProductEvent } from './products-events-publisher.js';
 import { constructUrl } from './storage.js';
 
 const toProductDTO = <
@@ -127,6 +128,14 @@ export const createProduct = async (productData: ProductCreate, creatorId: strin
     );
   }
 
+  if (product) {
+    await publishProductEvent(ProductEvent.Created, {
+      ...product,
+      createdAt: product.createdAt.toISOString(),
+      updatedAt: product.updatedAt.toISOString(),
+    });
+  }
+
   return toProductDTO(product!);
 };
 
@@ -151,6 +160,14 @@ export const updateProduct = async (storeId: string, productId: string, updateDa
           productId: productId,
         })),
       ));
+  }
+
+  if (updatedProduct) {
+    await publishProductEvent(ProductEvent.Updated, {
+      ...updatedProduct,
+      createdAt: product.createdAt.toISOString(),
+      updatedAt: product.updatedAt.toISOString(),
+    });
   }
 
   return toProductDTO(updatedProduct!);
@@ -191,6 +208,8 @@ export const deleteProduct = async (storeId: string, productId: string) => {
     .delete(products)
     .where(and(eq(products.storeId, storeId), eq(products.id, productId)))
     .returning();
+
+  await publishProductEvent(ProductEvent.Deleted, { id: productId });
 
   return toProductDTO(deletedProduct!);
 };
