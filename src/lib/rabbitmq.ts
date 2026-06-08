@@ -5,6 +5,8 @@ export const connection = await amqp.connect(env.RABBITMQ_URL);
 
 export const channel = await connection.createChannel();
 
+export const PRODUCT_EVENTS_EXCHANGE = 'product.events';
+
 connection.on('error', (err) => {
   console.error('RabbitMQ connection error:', err);
 });
@@ -35,3 +37,7 @@ for (const [queue, routingKey] of Object.entries(bindings)) {
 
   await channel.bindQueue(queue, exchange, routingKey);
 }
+
+await channel.assertExchange(PRODUCT_EVENTS_EXCHANGE, 'topic', {
+  durable: true,
+});
