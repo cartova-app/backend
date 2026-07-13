@@ -7,6 +7,8 @@ import { sendForgotPasswordEmail, sendOrganizationInvitationEmail } from '../ser
 import { db } from './db.js';
 
 export const auth = betterAuth({
+  baseURL: env.BETTER_AUTH_URL,
+
   database: drizzleAdapter(db, {
     provider: 'pg',
     usePlural: true,
@@ -27,6 +29,13 @@ export const auth = betterAuth({
     enabled: true,
     sendResetPassword: async ({ user, url }) => {
       await sendForgotPasswordEmail(user.name, user.email, url);
+    },
+  },
+
+  socialProviders: {
+    google: {
+      clientId: env.GOOGLE_CLIENT_ID,
+      clientSecret: env.GOOGLE_CLIENT_SECRET,
     },
   },
 

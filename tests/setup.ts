@@ -5,6 +5,11 @@
  */
 import { afterAll, beforeAll } from 'vitest';
 
+process.env.GOOGLE_CLIENT_ID ??= 'test-google-client-id';
+process.env.GOOGLE_CLIENT_SECRET ??= 'test-google-client-secret';
+process.env.FACEBOOK_CLIENT_ID ??= 'test-facebook-client-id';
+process.env.FACEBOOK_CLIENT_SECRET ??= 'test-facebook-client-secret';
+
 beforeAll(async () => {
   console.log('\n🚀 Starting test suite...\n');
 });

@@ -49,6 +49,12 @@ Copy the example below into a `.env` file at the project root and fill in every 
 PORT=3000
 NODE_ENV=development
 
+# Better Auth — keep secrets server-side and never commit production values
+BETTER_AUTH_URL=http://localhost:3000
+BETTER_AUTH_SECRET=replace_with_at_least_32_random_characters
+GOOGLE_CLIENT_ID=your_google_web_client_id
+GOOGLE_CLIENT_SECRET=your_google_client_secret
+
 # PostgreSQL
 DATABASE_URL=postgresql://user:password@localhost:5432/cartova?schema=public
 
@@ -75,6 +81,39 @@ RUSTFS_SECRET_ACCESS_KEY=your_secret_key
 RUSTFS_ENDPOINT_URL=http://localhost:9000
 ```
 
+Generate `BETTER_AUTH_SECRET` once with `openssl rand -base64 32` and keep the same value across deployments so existing sessions remain valid.
+
+### Social login setup
+
+Better Auth handles Google login under the existing `/api/auth/*` route. Register these exact provider callback URLs:
+
+| Provider | Development callback | Production callback |
+| --- | --- | --- |
+| Google | `http://localhost:3000/api/auth/callback/google` | `https://api.cartova.dev/api/auth/callback/google` |
+
+For production, set `BETTER_AUTH_URL=https://api.cartova.dev` and `CLIENT_URL=https://cartova.dev`.
+
+#### Google
+
+1. Open the [Google Cloud Console](https://console.cloud.google.com/), create or select the Cartova project, and configure the Google Auth Platform branding, audience, support email, and developer contact details.
+2. Add development test users while the app is in testing mode.
+3. Create an OAuth client with application type **Web application**.
+4. Add both Google callback URLs above under **Authorized redirect URIs**. They must match exactly, including scheme, path, and trailing slash.
+5. Store the generated client ID and client secret as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the backend environment.
+
+See the [Better Auth Google guide](https://better-auth.com/docs/authentication/google) and [Google OAuth documentation](https://developers.google.com/identity/protocols/oauth2/web-server).
+
+#### Frontend contract
+
+Start OAuth through the Better Auth client and use trusted Cartova frontend URLs for both outcomes:
+
+```ts
+await authClient.signIn.social({
+  provider: 'google',
+  callbackURL: '/dashboard',
+  errorCallbackURL: '/login',
+});
+```
 > **Tip:** Run `pnpm check-types` at any point to catch TypeScript errors without a full build.
 
 ### 4. Set up the database

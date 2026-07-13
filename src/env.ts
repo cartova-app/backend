@@ -13,6 +13,22 @@ export default z
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
 
     /**
+     * Public URL used by Better Auth to build OAuth callback URLs.
+     */
+    BETTER_AUTH_URL: z.url(),
+
+    /**
+     * Stable secret used by Better Auth to sign and encrypt authentication data.
+     */
+    BETTER_AUTH_SECRET: z.string().min(32),
+
+    /**
+     * OAuth credentials for Google and Facebook login.
+     */
+    GOOGLE_CLIENT_ID: z.string().min(1),
+    GOOGLE_CLIENT_SECRET: z.string().min(1),
+
+    /**
      * PostgreSQL connection string used by the app and migrations.
      */
     DATABASE_URL: z.url(),
