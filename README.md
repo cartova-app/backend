@@ -1,4 +1,31 @@
-# Cartova Backend
+<div align="center">
+  <img src="https://raw.githubusercontent.com/cartova-app/cartova/main/logo2.png" alt="Cartova Logo" width="300"/>
+
+  <h1>Cartova Backend</h1>
+  <p><strong>The core backend API for the Cartova Ecosystem</strong></p>
+
+  <p>
+    <a href="https://cartova.dev">Website</a> •
+    <a href="https://github.com/cartova-app/cartova/issues">Issues</a> •
+    <a href="https://github.com/cartova-app/cartova/discussions">Community</a>
+  </p>
+
+  <p>
+    <a href="https://github.com/cartova-app/backend/stargazers">
+      <img src="https://img.shields.io/github/stars/cartova-app/backend?style=for-the-badge&color=FFB000" alt="Stars" />
+    </a>
+    <a href="https://github.com/cartova-app/backend/blob/main/LICENSE">
+      <img src="https://img.shields.io/badge/License-ELv2-FFB000?style=for-the-badge" alt="License" />
+    </a>
+  </p>
+</div>
+
+---
+
+> [!WARNING]
+> 🚧 **Work in Progress:** Cartova is currently under heavy development. The APIs, architecture, and features are subject to change. It is **NOT** ready for production use yet. Please stay tuned for our first stable release!
+
+## About
 
 A backend API for Cartova, built with [Hono](https://hono.dev), [Drizzle ORM](https://orm.drizzle.team), and TypeScript. Includes AI-powered chatbot features via Ollama, file storage via RustFS (S3-compatible), transactional email via Resend, and live currency exchange rates.
 
@@ -30,7 +57,7 @@ A backend API for Cartova, built with [Hono](https://hono.dev), [Drizzle ORM](ht
 ### 1. Clone the repository
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/cartova-app/backend.git
 cd backend
 ```
 
@@ -159,3 +186,9 @@ pnpm test
 | `pnpm db:seed`        | Seed the database with initial data                       |
 | `pnpm db:reset`       | Drop all data, regenerate migrations, migrate, and seed   |
 | `pnpm create-buckets` | Initialize required S3/RustFS storage buckets             |
+
+## License
+
+Cartova is licensed under the **Elastic License 2.0 (ELv2)**. 
+
+In short, you can run, modify, and host the software for your own ecommerce stores or clients. However, you **may not** offer the software to third parties as a managed service (SaaS), nor may you use it to offer a competing ecommerce builder, website builder, or software development platform. For the full legal terms, please read the [LICENSE](./LICENSE).
